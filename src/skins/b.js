@@ -875,9 +875,8 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
       dispose();
       display3d.hidden=true;
     }
-    function poseOf(id){
-      return new DOMMatrixReadOnly(getComputedStyle($(id)).transform);
-    }
+    const matrix=element=>new DOMMatrixReadOnly(getComputedStyle(element).transform);
+    const poseOf=id=>matrix($(id));
     const alpha=id=>Number(getComputedStyle($(id)).opacity);
     function frame(now){
       if(previous) time+=(now-previous)/1000;
@@ -895,7 +894,8 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
         buddyHop:poseOf("buddyHop"),buddySq:poseOf("buddySquash"),
         deck:alpha("pDeckFront"),post:alpha("pPost"),beam:alpha("pBeam"),brace:alpha("pBrace"),
         bow:alpha("bow"),rope:poseOf("rope").d,door:poseOf("tdL").a,
-        hay:poseOf("hayFrontSq"),friend:-poseOf("hayBuddy").f/66,landing:lastLanding
+        hay:poseOf("hayFrontSq"),friend:-poseOf("hayBuddy").f/66,landing:lastLanding,
+        treats:lastLanding==="veg"?Array.from($("strawFx").querySelectorAll("text"),matrix):[]
       });
       raf=ctx.timers.requestAnimationFrame(frame);
     }

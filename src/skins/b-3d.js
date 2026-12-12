@@ -192,6 +192,14 @@ function pigIdle(seconds,buddy,calm){
   return {sniff:pulse(2,3),stretch:pulse(6,2),groom:pulse(10,3),nap:seconds>14?pulse(16,7):0};
 }
 
+function pigPlacement(pos,hoist,sway,pan){
+  const walking=Math.min(1,Math.max(0,(pos.e-190)/120));
+  const scale=1-.22*walking+.35*pan;
+  const x=pos.e+10*(1-walking)-96*pan+sway;
+  const y=212-pos.f-hoist+440*pan;
+  return {walking,scale,x,y};
+}
+
 function pigDiorama(gl,backdrop){
   const {ball,box,shadow,group,render,dispose}=pigMeshes(gl);
   const {sin,cos,PI,abs,max,min}=Math;
@@ -274,6 +282,10 @@ function pigDiorama(gl,backdrop){
         heart(0xf87995,0,1,5,5.8);
         ball(0xffc6c9,-1.6,2.8,7,1.35,.85,1);
       });
+      if(groom>.1) group(0,-15+wiggle,43,()=>{
+        ball(leaf,11,1,0,13,1.5,1.5,.14);
+        for(const s of sides) ball(0x81c94b,16,s*4,0,8,3,1.6,s*.67);
+      },wiggle*.11,0,0,groom);
       if(art.sweat) ball(0x7ed8fc,36,14+2*sin(t*5),20,3,6,3,-.25);
       if(art.hay) for(let i=-1;i<=1;i++) ball(0xf2b93e,11*i,35,8,1.6,9,1.5,-i*.67-.15);
       if(asleep) for(let i=0;i<3;i++) ball(0xfff8ef,42+i*6,18+i*10+sin(time*4+i)*2,30,2+i);
@@ -317,6 +329,21 @@ function pigDiorama(gl,backdrop){
       flower(-44,28,1,0xffdc33,11);
     },wiggle*.09);
   }
+  function veg(i){
+    if(i===0){ group(0,-13,0,carrot,0,0,0,.78); return; }
+    if(i===2){
+      ball(0x429052,0,0,0,6,15,6);
+      ball(0x82c858,-2,0,5,1.4,12,1.3);
+      return;
+    }
+    if(i===5||i===3){
+      for(let j=-2;j<=2;j++) ball(j%2?0x48af68:0x96d757,j*4,1,j,4,11,4,-j*.39);
+      return;
+    }
+    const skin=i===1?0xffb41c:0xf75e50;
+    for(let j=-1;j<=1;j++) ball(skin,j*4,0,j===0?2:0,6,9,8);
+    for(const s of sides) ball(leaf,s*3,9,0,6,2.5,3,s*.46);
+  }
   function landing(frame){
     const {hay,friend,hero,buddy}=frame;
     shadow(232,0,32,112,84);
@@ -339,6 +366,9 @@ function pigDiorama(gl,backdrop){
       }
       for(const s of sides) for(let i=0;i<4;i++) ball(0xfac140,s*(92+i*4),5,16+i*4,15,2,2,.5*i);
     },0,0,0,hay.a,hay.d,1);
+    frame.treats.forEach((pose,i)=>{
+      group(235+pose.e*1.48,49-pose.f,105,()=>veg(i),-Math.atan2(pose.b,pose.a));
+    });
     if(hero.hay&&frame.landing==="heart"){
       heart(pink,283,95+3*sin(t*4),61,16);
       heart(coral,305,79+2*cos(t*4),61,9);
@@ -561,7 +591,7 @@ function pigDiorama(gl,backdrop){
     }
   }
   function cliff(pan){
-    group(-96*pan,440*pan,0,()=>{
+    group(-96*pan,440*pan+max(0,pan-.62)*290,0,()=>{
       box(0xe0a68c,47,-134,35,239,126,145);
       for(let i=0;i<4;i++){
         const y=-57-51*i;
@@ -581,10 +611,7 @@ function pigDiorama(gl,backdrop){
 
   function actors(frame){
     const {pos,hop,squash,hoist,hero,buddy,calm,age,pan}=frame;
-    const walking=min(1,max(0,(pos.e-190)/120));
-    const scale=1-.22*walking+.35*pan;
-    const x=pos.e+10*(1-walking)-96*pan+frame.sway;
-    const y=212-pos.f-hoist.f+440*pan;
+    const {walking,scale,x,y}=pigPlacement(pos,hoist.f,frame.sway,pan);
     const lifting=hero.dangle||hero.harness;
     const rest=frame.settled&&hero.mood==="happy"&&!walking;
     const idle=pigIdle(age,false,calm||!rest);
@@ -607,10 +634,10 @@ function pigDiorama(gl,backdrop){
   let cached="";
   function draw(frame){
     t=frame.calm?0:frame.time;
-    if(frame.calm||prop!==frame.hero.prop){ prop=frame.hero.prop; propTime=t; }
-    const {pan,door}=frame;
+    if(prop!==frame.hero.prop){ prop=frame.hero.prop; propTime=frame.calm?-1:t; }
+    const {pan}=frame;
     const stable=pan===0||pan===1;
-    const key=[gl.canvas.width,gl.canvas.height,pan,door>.02,frame.calm].join();
+    const key=[gl.canvas.width,gl.canvas.height,pan].join();
     // Keep depth-tested scenery on its own layer while the camera is at rest.
     // During a pan it rejoins the actors so the cliff and hay occlude correctly.
     if(!stable||cached!==key){
@@ -619,7 +646,7 @@ function pigDiorama(gl,backdrop){
       if(pan<.61) group(0,440*pan,0,()=>{
         garden(false);
         log();
-        if(door>.02){
+        if(!pan){
           box(0xb4dc8c,351,-17,65,72,17,129,0,0,0,3);
           plant(378,120,8,4);
           plant(358,134,6,2);
@@ -644,6 +671,7 @@ function pigDiorama(gl,backdrop){
     });
     if(pan<.61) group(0,440*pan,0,()=>{
       if(!frame.deck) carrots();
+      if(frame.door<1) ball(0x623d43,332,1,0,43*(1-frame.door),2,27);
       platform(frame);
     });
     if(pan>.62) group(0,440*(pan-1),0,()=>landing(frame));

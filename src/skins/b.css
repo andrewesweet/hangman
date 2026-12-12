@@ -54,6 +54,7 @@ header.top{display:flex;align-items:center;gap:6px;min-height:44px}
 #cam.diorama #world{pointer-events:none}
 #cam.diorama #hearts{transform:translate(-96px,-38px)}
 #cam.diorama #strawFx{transform:translate(-96px,-20px)}
+#cam.diorama #strawFx text{visibility:hidden}
 /* ---------- mode tabs: segmented control with a sliding pill ---------- */
 .seg{position:relative;display:grid;grid-template-columns:1fr 1fr;margin-top:6px;padding:4px;border-radius:16px;background:#f7d8e5}
 .seg .pill{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:12px;background:var(--card);box-shadow:var(--lift);transition:transform 280ms var(--ease-out)}
