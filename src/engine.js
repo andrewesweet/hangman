@@ -168,7 +168,9 @@ const Hangman = (() => {
     if (min > max) [min, max] = [max, min];
     const on = ids.filter(id => !OFF_BY_DEFAULT.includes(id)), defaults = on.length ? on : ids;
     let picked = Array.isArray(o.cats) ? [...new Set(o.cats.map(k => catId(k, cats)))].filter(Boolean) : defaults.slice();
-    if (!known && Array.isArray(o.cats)) picked.push(...ADDED_WITH_LEVELS.filter(id => ids.includes(id) && !picked.includes(id)));
+    /* Saves from before levels stored every category by default, so they also lose the grown-up ones. */
+    if (!known && Array.isArray(o.cats)) picked = picked.filter(id => !OFF_BY_DEFAULT.includes(id))
+      .concat(ADDED_WITH_LEVELS.filter(id => ids.includes(id) && !picked.includes(id)));
     if (!picked.length) picked = defaults.slice();
     return {level, min: Math.round(min), max: Math.round(max), phrases: o.phrases !== false, cats: picked,
       lives: Math.round(clamp((known && Number(o.lives)) || preset.lives, 4, 10)), muted: o.muted === true, quick: o.quick === true};
