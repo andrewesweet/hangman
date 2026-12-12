@@ -59,7 +59,8 @@ def build():
     scripts = ["engine.js", "selftest.js"] + [os.path.join("skins", s + ".js") for s in SKINS]
     js = {name: guarded(name, read(name), "</script") for name in scripts}
     pig = os.path.join("skins", "b-3d.js")
-    js[os.path.join("skins", "b.js")] = guarded(pig, read(pig), "</script") + js[os.path.join("skins", "b.js")]
+    skin_b = os.path.join("skins", "b.js")
+    js[skin_b] = guarded(pig, read(pig), "</script") + js[skin_b]
     parts = [f"<script>\n{js['engine.js']}{js['selftest.js']}</script>"]
     for s in SKINS:
         css = guarded(f"skins/{s}.css", read("skins", s + ".css"), "</style")

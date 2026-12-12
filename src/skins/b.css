@@ -38,6 +38,22 @@ header.top{display:flex;align-items:center;gap:6px;min-height:44px}
 .iconbtn svg{width:22px;height:22px}
 .iconbtn .off,.iconbtn[aria-pressed="false"] .on{display:none}
 .iconbtn[aria-pressed="false"] .off{display:block}
+#pig3d{font-weight:900;font-size:16px;letter-spacing:-.04em}
+#pig3d[hidden]{display:none}
+#pig3d[aria-pressed="true"]{background:var(--pink-600);color:white}
+@media(max-width:410px){
+  .top:has(#pig3d:not([hidden])){gap:3px}
+  .top:has(#pig3d:not([hidden])) .logo{gap:4px;font-size:clamp(14px,4vw,17px)}
+}
+@media(max-width:365px){
+  .top:has(#pig3d:not([hidden])) .logo svg{display:none}
+}
+#cam canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#cam.diorama{background:linear-gradient(#ffbbd9,#ffe4df 33%,#fff1ce 54%,#fce2d4)}
+#cam.diorama #bg,#cam.diorama #world>:not(#gulp,#hearts,#strawFx,#dust){visibility:hidden}
+#cam.diorama #world{pointer-events:none}
+#cam.diorama #hearts{transform:translate(-96px,-38px)}
+#cam.diorama #strawFx{transform:translate(-96px,-20px)}
 /* ---------- mode tabs: segmented control with a sliding pill ---------- */
 .seg{position:relative;display:grid;grid-template-columns:1fr 1fr;margin-top:6px;padding:4px;border-radius:16px;background:#f7d8e5}
 .seg .pill{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:12px;background:var(--card);box-shadow:var(--lift);transition:transform 280ms var(--ease-out)}

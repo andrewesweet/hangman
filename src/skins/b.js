@@ -121,6 +121,7 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
   /* A fresh word, or the word in play redrawn after a skin switch: the scene snaps to its stage. */
   function start(g,opts){
     game=g;
+    theatre?.react();
     const instant=opts.resumed||!started; started=true;
     snap=opts.resumed;
     sceneReset(instant,PigLogic.castFor());
@@ -750,6 +751,7 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
   /* ============ guessing: the engine rules, the piggies react ============ */
   function guessed(res){
     const L=res.letter;
+    theatre?.react(res.hit&&$("word").querySelector(`.tile[data-ch="${L}"]`));
     Snd.unlock();
     if(res.hit){
       Snd.right();
@@ -847,6 +849,89 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
     $("seg").dataset.mode=mode;
   }
 
+  /* Read the same poses that move the SVG, including in-flight and cancelled
+     animations. Switching renderers never restarts the scene or its sounds. */
+  const display3d=$("pig3d"), STORE_3D="hangman-b:3d";
+  let theatre=null;
+  function openDiorama(){
+    const canvas=document.createElement("canvas"), cam=$("cam");
+    canvas.setAttribute("aria-hidden","true");
+    const scenery=canvas.cloneNode();
+    let gl,model,raf,previous=0,time=0,lastAction=0,look=0;
+    const observer=new MutationObserver(update);
+    function dispose(){
+      observer.disconnect();
+      ctx.timers.cancelAnimationFrame(raf);
+      document.removeEventListener("visibilitychange",update);
+      canvas.removeEventListener("webglcontextlost",fallback);
+      model?.dispose();
+      gl?.getExtension("WEBGL_lose_context")?.loseContext();
+      canvas.remove(); scenery.remove();
+      cam.classList.remove("diorama");
+      display3d.setAttribute("aria-pressed","false");
+      theatre=null;
+    }
+    function fallback(){
+      dispose();
+      display3d.hidden=true;
+    }
+    function poseOf(id){
+      return new DOMMatrixReadOnly(getComputedStyle($(id)).transform);
+    }
+    const alpha=id=>Number(getComputedStyle($(id)).opacity);
+    function frame(now){
+      if(previous) time+=(now-previous)/1000;
+      previous=now;
+      const dpr=Math.min(devicePixelRatio,2), bounds=cam.getBoundingClientRect();
+      const w=Math.round(bounds.width*dpr), h=Math.round(bounds.height*dpr);
+      // The percentage pan resolves to CSS pixels, unlike the pigs’ SVG translations.
+      const travel=Math.round(-poseOf("world").f*400/bounds.width);
+      if(canvas.width!==w||canvas.height!==h){ canvas.width=w; canvas.height=h; }
+      if(w&&h) model.draw({
+        time,age:time-lastAction,look,calm:reduced(),settled:!SC.busy&&!game.over,
+        pos:poseOf("pigPos"),hop:poseOf("pigHop"),squash:poseOf("pigSquash"),hoist:poseOf("pigHoist"),
+        sway:-poseOf("swing").b*98,opacity:alpha("pigPos"),pan:travel/440,
+        hero:hero().dataset,buddy:$("buddyArt").dataset,buddyX:poseOf("buddy").e,
+        buddyHop:poseOf("buddyHop"),buddySq:poseOf("buddySquash"),
+        deck:alpha("pDeckFront"),post:alpha("pPost"),beam:alpha("pBeam"),brace:alpha("pBrace"),
+        bow:alpha("bow"),rope:poseOf("rope").d,door:poseOf("tdL").a,
+        hay:poseOf("hayFrontSq"),friend:-poseOf("hayBuddy").f/66,landing:lastLanding
+      });
+      raf=ctx.timers.requestAnimationFrame(frame);
+    }
+    function update(){
+      if(!mounted.isConnected){ dispose(); return; }
+      ctx.timers.cancelAnimationFrame(raf);
+      previous=0;
+      if(!document.hidden&&!sheetOpen()) raf=ctx.timers.requestAnimationFrame(frame);
+    }
+    try{
+      gl=canvas.getContext("webgl2",{antialias:true,powerPreference:"low-power"});
+      if(!gl){ fallback(); return; }
+      const backdrop=scenery.getContext("2d");
+      if(!backdrop){ fallback(); return; }
+      model=pigDiorama(gl,backdrop);
+      canvas.addEventListener("webglcontextlost",fallback);
+      document.addEventListener("visibilitychange",update);
+      observer.observe(root,{childList:true});
+      observer.observe($("app"),{attributes:true,attributeFilter:["inert"]});
+      $("world").before(scenery,canvas);
+      cam.classList.add("diorama");
+      display3d.setAttribute("aria-pressed","true");
+      theatre={dispose,react(tile){
+        lastAction=time;
+        look=tile?(tile.getBoundingClientRect().left-innerWidth/2)/180:0;
+      }};
+      update();
+    }catch{ fallback(); }
+  }
+  display3d.hidden=!pigSupports3D();
+  display3d.addEventListener("click",()=>{
+    if(theatre) theatre.dispose(); else openDiorama();
+    ctx.store.set(STORE_3D,!!theatre);
+  });
+  if(!display3d.hidden&&ctx.store.get(STORE_3D)===true) openDiorama();
+
   /* ============ boot ============ */
   ctx.keyboard($("kbd"));
   bind(); renderAlbum();
@@ -876,12 +961,14 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
       ev("tile size: short word is full size",()=>PigLogic.tileSize([6],374,5,112),42);
       ev("tile size: long word fits the row",()=>{ const t=PigLogic.tileSize([12],374,3,112); return 12*t+11*3<=374; },true);
       ev("tile size: long phrase stays within height",()=>{ const t=PigLogic.tileSize([2,4,3,3,2,8],374,5,112); return t<42&&t>=20; },true);
+      if(theatre) $("cam").classList.remove("diorama");
       const shown=el=>{ for(;el&&el.nodeType===1;el=el.parentNode) if(getComputedStyle(el).opacity==="0") return false; return true; };
       const atLog=(x,wx,wy)=>{ const prev=$("buddy").style.transform; pose("buddy",`translateX(${x}px)`); const pt=new DOMPoint(wx,wy).matrixTransform($("world").getScreenCTM()); const hit=document.elementsFromPoint(pt.x,pt.y).find(shown); pose("buddy",prev); return hit; };
       ev("log mouth is open: hollow shows across the whole opening",()=>[74,80,86].map(x=>atLog(BUDDY.hide,x,190)===$("logHollow")),[true,true,true]);
       ev("peeking onlooker shows through the mouth, not cut off at its middle",()=>$("buddy").contains(atLog(BUDDY.peek,76,192)),true);
       ev("ducked onlooker is out of sight in the mouth",()=>{ for(let x=69;x<=91;x++) for(let y=168;y<=212;y+=2) { const h=atLog(BUDDY.hide,x,y); if(!h||$("buddy").contains(h)) return x+","+y; } return "hidden"; },"hidden");
       ev("log rim not drawn over the peeking onlooker",()=>$("buddy").contains(atLog(BUDDY.peek,91,190)),true);
+      if(theatre) $("cam").classList.add("diorama");
       ev("hay hidden when the scene is set up",()=>[$("hayBack").style.opacity,$("hayFront").style.opacity],["0","0"]);
     }
   };

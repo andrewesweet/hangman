@@ -1720,6 +1720,22 @@ header.top{display:flex;align-items:center;gap:6px;min-height:44px}
 .iconbtn svg{width:22px;height:22px}
 .iconbtn .off,.iconbtn[aria-pressed="false"] .on{display:none}
 .iconbtn[aria-pressed="false"] .off{display:block}
+#pig3d{font-weight:900;font-size:16px;letter-spacing:-.04em}
+#pig3d[hidden]{display:none}
+#pig3d[aria-pressed="true"]{background:var(--pink-600);color:white}
+@media(max-width:410px){
+  .top:has(#pig3d:not([hidden])){gap:3px}
+  .top:has(#pig3d:not([hidden])) .logo{gap:4px;font-size:clamp(14px,4vw,17px)}
+}
+@media(max-width:365px){
+  .top:has(#pig3d:not([hidden])) .logo svg{display:none}
+}
+#cam canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#cam.diorama{background:linear-gradient(#ffbbd9,#ffe4df 33%,#fff1ce 54%,#fce2d4)}
+#cam.diorama #bg,#cam.diorama #world>:not(#gulp,#hearts,#strawFx,#dust){visibility:hidden}
+#cam.diorama #world{pointer-events:none}
+#cam.diorama #hearts{transform:translate(-96px,-38px)}
+#cam.diorama #strawFx{transform:translate(-96px,-20px)}
 /* ---------- mode tabs: segmented control with a sliding pill ---------- */
 .seg{position:relative;display:grid;grid-template-columns:1fr 1fr;margin-top:6px;padding:4px;border-radius:16px;background:#f7d8e5}
 .seg .pill{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:12px;background:var(--card);box-shadow:var(--lift);transition:transform 280ms var(--ease-out)}
@@ -1896,6 +1912,7 @@ input[type=range]{accent-color:var(--pink-500);width:130px;height:44px}
       <div>Piggy Paradise<small>hangman</small></div>
     </div>
     <button class="iconbtn" id="albumBtn" aria-label="Stats and sticker album"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
+    <button class="iconbtn" id="pig3d" aria-label="3D guinea pigs" aria-pressed="false" hidden>3D</button>
     <button class="iconbtn" id="soundBtn" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path class="on" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
     <button class="iconbtn" id="setBtn" data-hm-open-settings aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9.5M18.5 7H20M4 17h3.5M12.5 17H20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="7" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="17" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
   </header>
@@ -2094,10 +2111,9 @@ function pigMeshes(gl){
       float sun=dot(N,normalize(vec3(-.48,.84,.42)));
       float light=smoothstep(-.55,.68,sun);
       float rim=pow(1.-max(0.,dot(N,vec3(0.,.26,.96))),3.);
-      vec3 shade=mix(vec3(.76,.68,.75),vec3(1.07,1.045,1.),light);
+      vec3 shade=mix(vec3(.79,.71,.77),vec3(1.035,1.015,.99),light);
       vec3 lit=base*shade+vec3(.055,.018,.035)*(1.-light);
       lit+=vec3(1.,.82,.62)*(rim*.14+smoothstep(.91,1.,sun)*.045);
-      if(finish==5) lit=base;
       pixel=vec4(lit,1.);
     }`);
   gl.linkProgram(program);
@@ -2164,7 +2180,7 @@ function pigMeshes(gl){
     }
     return mesh(v,f,160);
   }
-  const large=sphere(28,18,96), small=sphere(10,7,1024), cube=block(), shade=sphere(16,6,100);
+  const large=sphere(24,16,128), medium=sphere(12,8,256), small=sphere(8,5,900), cube=block(), shade=sphere(16,6,100);
   let parent=[1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1];
   const {sin,cos}=Math;
   function transform(m,i,x,y,z,w,h,d,roll,yaw,pitch){
@@ -2193,7 +2209,8 @@ function pigMeshes(gl){
     m[i+19]=finish;
   }
   function ball(col,x,y,z,w,h=w,d=w,roll=0,yaw=0,pitch=0,finish=0){
-    const batch=finish===4?shade:Math.max(w,h,d)>=12?large:small;
+    const size=Math.max(w,h,d);
+    const batch=finish===4?shade:size>=32?large:size>=9?medium:small;
     add(batch,col,x,y,z,w,h,d,roll,yaw,pitch,finish);
   }
   function box(col,x,y,z,w,h,d,roll=0,yaw=0,pitch=0,finish=0){
@@ -2231,6 +2248,485 @@ function pigIdle(seconds,buddy,calm){
   return {sniff:pulse(2,3),stretch:pulse(6,2),groom:pulse(10,3),nap:seconds>14?pulse(16,7):0};
 }
 
+function pigDiorama(gl,backdrop){
+  const {ball,box,shadow,group,render,dispose}=pigMeshes(gl);
+  const {sin,cos,PI,abs,max,min}=Math;
+  const ink=0x301c2b, pink=0xf46599, cream=0xfff9e9, coral=0xff8ca8, white=0xffffff;
+  const sides=[-1,1];
+  let t=0, prop="", propTime=0;
+  function heart(col,x,y,z,k){
+    for(const s of sides) ball(col,x+s*k*.34,y,z,k*.51,k*.89,k*.35,-s*.61);
+  }
+  function smile(col,x,y,z,width,curve,r){
+    for(const s of sides) ball(col,x+s*width*.46,y+curve*.5,z,width*.61,r,r,s*Math.atan2(curve,width));
+  }
+  function pig(kind,art,buddy,idle,look,calm){
+    const pepper=kind==="pepper", coat=pepper?0xf8f2e9:0xfffdf6;
+    const joy=art.mood==="joy", worry=art.mood==="worried", gulp=art.mood==="scared";
+    const anxious=gulp||worry, {sniff,stretch,groom,nap}=idle;
+    const time=t+(buddy?2.7:0), twitch=sin(time*22)*max(0,cos(time*2.3))**14;
+    const breathe=calm?0:sin(time*3.9);
+    const blink=calm?1:min(1,abs((time+.4)%4.7-4.35)*9);
+    const mouth=joy||groom>.45, asleep=nap>.48;
+    const wiggle=calm?0:sin(18*time)*(.55+sniff);
+    const feet=art.dangle?2+sin(t*7)*2:0;
+    ball(coat,0,33,-9,45,31+breathe,48);
+    for(const s of sides){
+      const flank=pepper?0xc0c5ce:s<0?0x37282c:0xcc8844;
+      ball(flank,s*32,26,-12,14,21,32,s*.22);
+      ball(0xf7a5ac,s*28,5-feet,5,9,5,10);
+      const raise=groom*(19+4*sin(14*time));
+      ball(coat,s*(15-groom*3),14+raise,26+groom*25,9,13,10,s*.18);
+      for(let i=-1;i<=1;i++) ball(0xffb3b8,s*(15-groom*3)+i*3.2,5+raise-feet,32+groom*24,3.4,4,5);
+    }
+    if(art.harness){
+      for(const s of sides){
+        ball(pink,25*s,60,-4,2.5,50,3,s*.51);
+        ball(pink,s*41,22,0,7,7,28);
+      }
+      ball(pink,0,15,28,39,7,10);
+      heart(0xffd462,0,15,38,7);
+    }
+    const tilt=calm?0:.05*sin(time*2.1)+.23*stretch+.09*sniff*sin(time*6)+nap*.18;
+    const turn=calm?0:.13*sin(time*1.6)+sniff*.34+look*.33;
+    group(0,44+breathe-6*nap-5*sniff+4*stretch,12+sniff*6,()=>{
+      for(const s of sides){
+        const ear=pepper?(s<0?0x646977:0x9da4b1):(s<0?0x36282b:0x704026);
+        group(s*30,22,-1,()=>{
+          ball(ear,0,0,0,14,12,7);
+          ball(0xee9ea8,0,-1,4,9.6,7.7,4.3);
+          ball(0xffbabc,0,1,6,6,4,2.6);
+        },s*(-.62-(calm?0:twitch*.32)-nap*.44));
+      }
+      ball(coat,0,0,0,42,35,35,0,0,0,pepper?1:2);
+      for(const s of sides){
+        ball(coat,s*3,32,5,3.9,6.8,4,-s*.7);
+        ball(0xff9fb0,s*25,-9,26,7,3.8,2.4,s*.12,s*.62);
+        for(let i=0;i<2;i++) ball(0xaa7c75,s*30,-14-i*4,25,9,.78,.8,s*(.05-i*.27));
+        group(s*17,2,31.4,()=>{
+          if(joy||asleep||groom>.6){
+            smile(ink,0,asleep?0:2,2,6,asleep?2.4:-3.5,1.8);
+          }else{
+            const open=max(.12,blink);
+            if(gulp) ball(white,0,0,1,9,10,5);
+            const r=gulp?5.2:6.7;
+            ball(ink,0,0,gulp?3:0,r,(r+1)*open,5.4);
+            if(open>.5){
+              ball(white,-1.8,2.6,gulp?8:5,2.35);
+              ball(0xffe4d8,2.2,-2.4,gulp?8:5,1.05);
+            }
+            if(anxious) ball(ink,0,12,-.5,6.6,1.6,1.8,-s*.39);
+          }
+        },0,s*.34);
+      }
+      group(0,-9+wiggle,34,()=>{
+        for(const s of sides) ball(0xfff9eb,s*6,-2,-1,9,6.9,5);
+        if(mouth||gulp){
+          ball(0x862e4a,0,-6.4,3,joy?7:4,5+wiggle,2);
+          ball(0xff869f,0,-8.3,4.3,joy?4.9:2.6,2.6,1.3);
+        }else{
+          for(const s of sides) smile(0x7b4145,s*3.6,-6,4,3.5,worry?-1.3:2,1.1);
+        }
+        heart(0xf87995,0,1,5,5.8);
+        ball(0xffc6c9,-1.6,2.8,7,1.35,.85,1);
+      });
+      if(art.sweat) ball(0x7ed8fc,36,14+2*sin(t*5),20,3,6,3,-.25);
+      if(art.hay) for(let i=-1;i<=1;i++) ball(0xf2b93e,11*i,35,8,1.6,9,1.5,-i*.67-.15);
+      if(asleep) for(let i=0;i<3;i++) ball(0xfff8ef,42+i*6,18+i*10+sin(time*4+i)*2,30,2+i);
+      accessories(art.prop,wiggle,calm?1:min(1,(t-propTime)*2.2));
+    },tilt,turn,-.25+sniff*.37+nap*.43+groom*.25+abs(look)*.24);
+  }
+
+  function carrot(){
+    for(let i=0;i<6;i++) ball(0xff882e,0,4*i,0,2.3+i,5,2.3+i);
+    for(let i=0;i<3;i++) ball(0xe26926,i%2?2:-2,10+5*i,5+i,3,.74,1);
+    for(const s of [-1,0,1]) ball(leaf,s*4,29,0,3,8,3,-s*.56);
+  }
+  function accessories(prop,wiggle,arrive){
+    if(prop==="hat") group(0,32,2,()=>{
+      ball(0xeab747,0,0,0,39,5,31);
+      ball(0xffda72,0,5,0,22,16,21);
+      ball(pink,0,7,0,23,5,22);
+      flower(16,8,17,cream,7);
+    },-.16);
+    if(prop==="shades") group(0,2+30*(1-arrive),40,()=>{
+      box(pink,0,0,0,17,1.6,1.5);
+      for(const s of sides){
+        heart(pink,s*17,0,0,16);
+        heart(ink,s*17,0,2,13);
+        ball(cream,s*17-5,4,7,4,1.6,1,.75);
+      }
+    });
+    if(prop==="bird") group(7+76*(1-arrive),47+50*(1-arrive),0,()=>{
+      for(const s of sides) ball(gold,s*4,-9,2,2.5,3,3);
+      ball(0x76c6ff,0,0,0,14,12,12);
+      ball(0x4593e3,-6,0,9,8,4,4,-.5+sin(t*16)*.34);
+      ball(ink,6,4,10,2.6);
+      ball(gold,13,1,4,5,2.6,3);
+      ball(coral,6,-2,11,3,1.8,1);
+      ball(0x53acf0,-13,1,0,7,3,4,-.56);
+    },.08*sin(t*6));
+    if(prop==="carrot") group(6,-16+wiggle,42,carrot,-1.05+wiggle*.1);
+    if(prop==="dandelion") group(-5,-16+wiggle,42,()=>{
+      ball(leaf,-23,14,0,1.5,28,1.5,1);
+      ball(leaf,-20,6,0,9,4,2,.1);
+      flower(-44,28,1,0xffdc33,11);
+    },wiggle*.09);
+  }
+  function landing(frame){
+    const {hay,friend,hero,buddy}=frame;
+    shadow(232,0,32,112,84);
+    group(236,0,-18,()=>{
+      ball(0xe6ae41,0,6,0,94,49,35);
+      for(let i=0;i<17;i++){
+        const x=i*10-80,y=42-.004*x*x;
+        ball(i%2?0xf4c859:0xffda6f,x,y,0,6,17,6,-x*.014);
+      }
+    },0,0,0,hay.a,hay.d,1);
+    if(friend>.01) group(165,(friend-1)*76,6,()=>{
+      pig(buddy.kind,{mood:"joy"},true,pigIdle(0,true,true),0,frame.calm);
+    },0,.3,0,.85);
+    group(232,0,66,()=>{
+      ball(0xffcc56,0,3,0,99,27,34);
+      for(let i=0;i<30;i++){
+        const x=6*i-87,y=25-.0022*x*x;
+        ball(i%3?0xffda6a:0xffbd40,x,y,4,5,11+4*sin(i*24),7,-.7*sin(i*7));
+        ball(i%2?0xe69f36:0xffef9b,x,12+5*sin(i*9),32-.0017*x*x,1.6,5+i%5,2,-.9*sin(i*4.17));
+      }
+      for(const s of sides) for(let i=0;i<4;i++) ball(0xfac140,s*(92+i*4),5,16+i*4,15,2,2,.5*i);
+    },0,0,0,hay.a,hay.d,1);
+    if(hero.hay&&frame.landing==="heart"){
+      heart(pink,283,95+3*sin(t*4),61,16);
+      heart(coral,305,79+2*cos(t*4),61,9);
+    }
+  }
+
+
+  const leaf=0x61b674, wood=0xb57548, honey=0xe9ab66, gold=0xffc341;
+  const flowers=[0xff80ae,0xfffaf0,0xffcb47,0xfffbe0,0xe8a1ec];
+  function flower(x,y,z,col,r){
+    for(let i=0;i<5;i++){
+      const a=2*PI*i/5;
+      ball(col,x+sin(a)*r*.6,y+cos(a)*r*.6,z,.47*r,.53*r,.37*r,-a);
+    }
+    ball(gold,x,y,z+r*.28,.45*r);
+  }
+  function plant(x,z,r,i){
+    const y=r*(1.5+.4*sin(i)), sway=.13*sin(i);
+    shadow(x,0,z,r*1.8,r*1.4);
+    ball(leaf,x,y*.5,z,.9,y*.6,1,sway);
+    for(const s of sides) ball(i%2?0x5ca960:0x51b784,x+s*r*.52,r*.58,z,r*.36,r*.92,r*.32,-s*.9);
+    flower(x-y*sway,y,z,flowers[i%5],r);
+  }
+  function mushroom(x,z,r){
+    shadow(x,0,z,r*1.6,r*1.2);
+    ball(cream,x,r*.73,z,r*.51,r*.85,r*.5);
+    ball(0xfb645f,x,r*1.42,z,r,r*.69,r,-.12);
+    for(let i=-1;i<=1;i++) ball(cream,x+r*.53*i,r*(1.7-.24*i*i),z+r*.76,r*.17);
+  }
+  function tree(x,z,k,blossom){
+    shadow(x,0,z,65*k,44*k);
+    group(x,0,z,()=>{
+      box(wood,0,42,0,9,46,9,-.07);
+      for(const s of sides) box(wood,s*12,53,0,5,22,6,-s*.75);
+      const greens=blossom?[0xf5789b,0xff93b5,0xffacc1]:[0x55b785,0x82d276,0xabe373];
+      for(let i=0;i<6;i++){
+        const a=2*PI*i/6;
+        ball(greens[i%3],sin(a)*28,94+cos(a)*26,-5,35,32,34);
+      }
+      ball(greens[1],-5,98,18,41,39,30);
+      for(let i=0;i<9;i++){
+        const a=i*2.4,r=14+i*4,u=sin(a)*r,v=98+cos(a)*r;
+        if(blossom) flower(u,v,47-i,0xffdeea,5);
+        else{
+          ball(0xff6d76,u,v,48-i,6.1,6.6,6);
+          ball(leaf,u+3,v+6,48-i,4,2,2,.65);
+        }
+      }
+    },0,0,0,k);
+  }
+  function hutch(x,z,k){
+    group(x,0,z,()=>{
+      shadow(0,0,0,85,49);
+      box(0xd69266,0,27,0,48,27,30);
+      for(let i=-3;i<=3;i++) box(i%2?0xffce8b:0xffdb9f,i*13,27,31,6.55,26,2);
+      box(cream,0,57,0,32,32,28,PI/4);
+      for(const s of sides){
+        box(0xd15376,s*29,74,0,42,6,39,-s*.62);
+        for(let i=-3;i<=3;i++) box(i%2?0xf97c95:0xff8f9f,s*30,78,i*11,42,5,5.7,-s*.62);
+        box(cream,s*30,74,40,42,4,3,-s*.62);
+        box(cream,s*45,27,34,4,28,4);
+      }
+      for(let i=0;i<2;i++){
+        const r=16-i*4,col=i?0x693d42:cream;
+        box(col,-18,14,34+i*2,r,14,2);
+        ball(col,-18,27,34+i*2,r,r,2);
+      }
+      box(cream,20,28,34,14,14,2);
+      for(const s of sides) for(const u of sides) box(0x83c8d2,20+s*5.5,28+u*5.5,37,4.6,4.6,1);
+      box(wood,20,13,37,17,2,4);
+      heart(pink,0,65,32,11);
+      for(let i=-1;i<=1;i++) flower(20+i*9,16,41,flowers[i+1],5);
+    },0,-.29,0,k);
+  }
+  function cloud(x,y,r){
+    group(x,212-y-.27*710,-710,()=>{
+      ball(cream,0,0,0,38,10,13);
+      ball(cream,-9,7,0,15,15,15);
+      ball(cream,9,4,0,13,12,12);
+    },0,0,0,r);
+  }
+  function sky(pan){
+    group(0,pan*13,0,()=>{
+      cloud(42,52,1.13);
+      cloud(383,57,.86);
+      group(222,212-41-.27*780,-780,()=>{
+        for(let i=0;i<12;i++){
+          const a=i*PI/6;
+          ball(0xffcf54,sin(a)*29,cos(a)*29,0,2,4.5,2,-a);
+        }
+        ball(0xffdd59,0,0,0,22);
+        for(const s of sides){
+          ball(0x8b4734,s*7,0,21,1.8,2.9,1.6);
+          ball(0xff9a72,s*12,-4,18,3.4,2,2);
+        }
+        smile(0x9a512f,0,-5,22,4,2,1.15);
+      },0,0,-.26);
+      for(let i=0;i<5;i++){
+        const z=-610+i*48;
+        ball([0xc7d9b6,0xb5dcae,0xa9daa1,0x96d2ad,0x89cd9b][i],
+          [51,285,183,399,-13][i],212-156+.27*z,z,151,[65,75,53,68,51][i],86);
+      }
+    });
+  }
+  function butterfly(x,y,z,col,phase){
+    const a=t*1.8+phase;
+    group(x+sin(a)*19,y+sin(a*1.7)*10,z+cos(a)*11,()=>{
+      for(const s of sides) group(0,0,0,()=>{
+        ball(col,s*6,4,0,5,7,2,-s*.69);
+        ball(col,s*4,-3,0,3.7,4,2,s*.55);
+        ball(cream,s*7,5,2,1.8);
+      },0,s*(.55+.65*sin(t*16+phase)));
+      ball(ink,0,0,0,1.5,5,1.5);
+    },.38*cos(a),.4*sin(a));
+  }
+  function garden(lower){
+    box(0xb4dc8c,200,-17,-176,300,17,123,0,0,0,3);
+    box(0xb4dc8c,lower?200:94,-17,65,lower?300:195,17,129,0,0,0,3);
+    for(let i=0;i<2;i++) box(0xf2c58a,200,9+i*12,-193,240,3,3);
+    for(let i=0;i<18;i++){
+      const x=i*24+1;
+      box(cream,x,14,-187,5.8,15,4);
+      ball(cream,x,28,-187,5.8,6.2,4);
+      ball(i%2?0x77c882:0x97d975,x,4,-167,20,10+7*(i%3),23);
+    }
+    hutch(lower?110:293,-214,.78);
+    tree(32,-206,.96,lower);
+    tree(397,-173,.92,!lower);
+    for(let i=0;i<47;i++){
+      const x=(i*97)%400,z=(i*71)%318-145;
+      if(x>273&&z>-70&&!lower) continue;
+      ball(i%2?0x91d374:0xc7e982,x,.4,z,3+i%5,.6,3);
+    }
+    for(let i=0;i<19;i++){
+      const x=(i*71)%396,z=-90+22*sin(i*12.9);
+      plant(x,z,3.2+i%3,i);
+    }
+    for(const [i,x] of [6,25,49,98,126,213,251,275,367,392].entries()){
+      if(x>276&&!lower) break;
+      plant(x,117+38*cos(i*11),5.5+i%3,i+3);
+    }
+    mushroom(59,117,10); mushroom(73,142,7);
+    mushroom(254,88,7);
+  }
+  function log(){
+    shadow(36,0,-19,61,57);
+    group(24,34,-35,()=>{
+      box(0x975941,0,0,0,43,35,44);
+      for(let i=-4;i<=4;i++){
+        const a=i*.46;
+        ball(i%2?0xb66f48:0xc38454,40*sin(a),35*cos(a),0,9,9,53,-a);
+      }
+      ball(0xfac27e,0,0,44,47,42,12);
+      ball(0xd48d52,0,0,49,43,38,10);
+      ball(0x693b35,0,0,53,39,35,9);
+      for(let i=-2;i<=2;i++) ball(leaf,i*11,42-i*i*1.2,19,14,6,26);
+      flower(2,50,32,0xff90af,8);
+      flower(-12,48,33,cream,5);
+    },0,.63);
+  }
+
+  function platform(frame){
+    const {deck,post,beam,brace,rope,bow,sway,door}=frame;
+    if(deck>0) group(0,(1-deck)*32,0,()=>{
+      for(let i=0;i<3;i++){
+        const x=230+i*12,h=4+i*4;
+        box(wood,x,h,0,6,h,23);
+        box(honey,x,h*2-2,0,7,2,24);
+      }
+      for(const x of [268,377]){
+        box(wood,x,10,0,6,10,18);
+        box(honey,x,20,0,x===268?14:7,4,28);
+        ball(0x88553f,x,20,28,2);
+      }
+      box(wood,323,19,-27,54,4,3);
+      for(const s of sides){
+        group(332+s*44,20,0,()=>{
+          box(0xd28d4e,-s*22,0,0,22,4,26);
+          for(let i=0;i<3;i++) box(honey,-s*(8+14*i),3,0,6.5,1.4,26);
+          ball(0x834936,-s*4,0,26,2.25);
+        },s*Math.acos(max(-1,min(1,door))));
+      }
+      box(honey,284,20,0,5,4,28);
+    },0,0,0,1,deck,1);
+    if(post>0) group(276,24,-17,()=>{
+      box(wood,0,57,0,7,61,8);
+      box(honey,-1,57,8,5,61,1);
+      box(0xca8053,-2,59,9,1,41,1);
+    },0,0,0,1,post,1);
+    if(beam>0) group(265-30*(1-beam),137,-7,()=>{
+      box(wood,51,0,0,53,7,14);
+      box(honey,51,2,14,53,5,1);
+      for(const x of [11,67]) ball(0x87483b,x,0,15,2.6);
+    },0,0,0,1,beam,1);
+    if(brace>0) group(276,99,-11,()=>{
+      box(wood,17,16,0,25,4,6,.78);
+      ball(gold,17,16,6,2.5);
+    },(brace-1)*1.1);
+    if(bow>0) group(332,133,0,()=>{
+      const length=40*rope;
+      box(0xc1844a,0,-length/2,0,2.1,length/2,2.1);
+      for(let i=0;i<8;i++) ball(0xe6ad64,0,-length*(i+.5)/8,0,2.5,1.8,2.6,.3);
+      group(0,-length,0,()=>{
+        for(const s of sides){
+          ball(pink,s*8,1,0,9,6,5,s*.34);
+          ball(0xda4276,s*6,-6,0,3.2,8,3,s*.63);
+        }
+        ball(0xff9aba,0,0,3,5);
+        heart(gold,0,0,7,3);
+      },0,0,0,bow);
+    },sway/98);
+  }
+  function carrots(){
+    shadow(333,0,55,58,33);
+    ball(0xb47553,333,1,55,48,5,28);
+    for(let i=-1;i<=1;i++){
+      const x=333+25*i,z=52-13*(i%2);
+      ball(0xf98b34,x,4,z,10,11,10);
+      for(const s of [-1,0,1]) ball(leaf,x+s*5,19,z,3.5,10,4,-s*.6);
+    }
+  }
+  function cliff(pan){
+    group(-96*pan,440*pan,0,()=>{
+      box(0xe0a68c,47,-134,35,239,126,145);
+      for(let i=0;i<4;i++){
+        const y=-57-51*i;
+        box(0xf3b79c,22,y,179,245,24,5);
+        for(let j=0;j<5;j++){
+          const x=(i*37+j*61)%269;
+          ball(0xe9a889,x,y+7*sin(x),184,12,5,3);
+        }
+      }
+      for(let i=0;i<18;i++){
+        const x=14*i;
+        ball(leaf,x,-20,186,15,17+13*sin(i),8);
+        if(i%3===0) flower(x,-26,194,flowers[i%5],7);
+      }
+    });
+  }
+
+  function actors(frame){
+    const {pos,hop,squash,hoist,hero,buddy,calm,age,pan}=frame;
+    const walking=min(1,max(0,(pos.e-190)/120));
+    const scale=1-.22*walking+.35*pan;
+    const x=pos.e+10*(1-walking)-96*pan+frame.sway;
+    const y=212-pos.f-hoist.f+440*pan;
+    const lifting=hero.dangle||hero.harness;
+    const rest=frame.settled&&hero.mood==="happy"&&!walking;
+    const idle=pigIdle(age,false,calm||!rest);
+    const look=calm?0:max(0,1-age)*frame.look;
+    if(pos.f<230) shadow(x,212-pos.f,12,50*scale,41*scale);
+    if(frame.opacity>.01&&y>-99) group(x,y-hop.f,0,()=>{
+      pig(hero.kind,hero,false,idle,look,calm);
+    },-Math.atan2(hop.b,hop.a),lifting?0:-.13+.36*sin(walking*PI),0,
+      scale*squash.a,scale*squash.d*frame.opacity,scale);
+    if(pan<.55){
+      const b=frame.buddyX, bx=80+(b-86)*.85, bz=8+(b-86)*.8, k=.76*min(1,max(0,(b-47)/31));
+      if(k>.02){
+        shadow(bx,440*pan,bz,39,32);
+        group(bx,440*pan-frame.buddyHop.f,bz,()=>{
+          pig(buddy.kind,buddy,true,pigIdle(age,true,calm||!rest),look,calm);
+        },-Math.atan2(frame.buddyHop.b,frame.buddyHop.a),.33,0,k*frame.buddySq.a,k*frame.buddySq.d,k);
+      }
+    }
+  }
+  let cached="";
+  function draw(frame){
+    t=frame.calm?0:frame.time;
+    if(frame.calm||prop!==frame.hero.prop){ prop=frame.hero.prop; propTime=t; }
+    const {pan,door}=frame;
+    const stable=pan===0||pan===1;
+    const key=[gl.canvas.width,gl.canvas.height,pan,door>.02,frame.calm].join();
+    // Keep depth-tested scenery on its own layer while the camera is at rest.
+    // During a pan it rejoins the actors so the cliff and hay occlude correctly.
+    if(!stable||cached!==key){
+      sky(pan);
+      if(pan>.005) cliff(pan);
+      if(pan<.61) group(0,440*pan,0,()=>{
+        garden(false);
+        log();
+        if(door>.02){
+          box(0xb4dc8c,351,-17,65,72,17,129,0,0,0,3);
+          plant(378,120,8,4);
+          plant(358,134,6,2);
+          plant(312,151,7,0);
+        }
+      });
+      if(pan>.62) group(0,440*(pan-1),0,()=>garden(true));
+      if(stable){
+        render();
+        backdrop.canvas.width=gl.canvas.width;
+        backdrop.canvas.height=gl.canvas.height;
+        backdrop.drawImage(gl.canvas,0,0);
+        cached=key;
+      }else if(cached){
+        backdrop.clearRect(0,0,gl.canvas.width,gl.canvas.height);
+        cached="";
+      }
+    }
+    group(0,pan*13,0,()=>{
+      cloud(142+sin(t*.15)*16,43,.73);
+      cloud(276+sin(t*.12)*10,50,.48);
+    });
+    if(pan<.61) group(0,440*pan,0,()=>{
+      if(!frame.deck) carrots();
+      platform(frame);
+    });
+    if(pan>.62) group(0,440*(pan-1),0,()=>landing(frame));
+    if(stable){
+      butterfly(136,100,-58,0xf567a4,0);
+      butterfly(pan?323:228,75,-82,0xff9d42,3.5);
+    }
+    actors(frame);
+    render();
+  }
+  return {draw,dispose};
+}
+
+// Browsers can expose WebGL2RenderingContext even with acceleration disabled.
+let pigGLAvailable;
+function pigSupports3D(){
+  if(pigGLAvailable===undefined){
+    const probe=document.createElement("canvas");
+    probe.width=probe.height=1;
+    try{
+      const gl=window.WebGL2RenderingContext&&probe.getContext("webgl2",{powerPreference:"low-power"});
+      pigGLAvailable=!!gl;
+      gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    }catch{ pigGLAvailable=false; }
+  }
+  return pigGLAvailable;
+}
 "use strict";
 /* =====================================================================
    Skin B, "Piggy Paradise": guinea pigs, a gallows that builds and a
@@ -2354,6 +2850,7 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
   /* A fresh word, or the word in play redrawn after a skin switch: the scene snaps to its stage. */
   function start(g,opts){
     game=g;
+    theatre?.react();
     const instant=opts.resumed||!started; started=true;
     snap=opts.resumed;
     sceneReset(instant,PigLogic.castFor());
@@ -2983,6 +3480,7 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
   /* ============ guessing: the engine rules, the piggies react ============ */
   function guessed(res){
     const L=res.letter;
+    theatre?.react(res.hit&&$("word").querySelector(`.tile[data-ch="${L}"]`));
     Snd.unlock();
     if(res.hit){
       Snd.right();
@@ -3080,6 +3578,89 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
     $("seg").dataset.mode=mode;
   }
 
+  /* Read the same poses that move the SVG, including in-flight and cancelled
+     animations. Switching renderers never restarts the scene or its sounds. */
+  const display3d=$("pig3d"), STORE_3D="hangman-b:3d";
+  let theatre=null;
+  function openDiorama(){
+    const canvas=document.createElement("canvas"), cam=$("cam");
+    canvas.setAttribute("aria-hidden","true");
+    const scenery=canvas.cloneNode();
+    let gl,model,raf,previous=0,time=0,lastAction=0,look=0;
+    const observer=new MutationObserver(update);
+    function dispose(){
+      observer.disconnect();
+      ctx.timers.cancelAnimationFrame(raf);
+      document.removeEventListener("visibilitychange",update);
+      canvas.removeEventListener("webglcontextlost",fallback);
+      model?.dispose();
+      gl?.getExtension("WEBGL_lose_context")?.loseContext();
+      canvas.remove(); scenery.remove();
+      cam.classList.remove("diorama");
+      display3d.setAttribute("aria-pressed","false");
+      theatre=null;
+    }
+    function fallback(){
+      dispose();
+      display3d.hidden=true;
+    }
+    function poseOf(id){
+      return new DOMMatrixReadOnly(getComputedStyle($(id)).transform);
+    }
+    const alpha=id=>Number(getComputedStyle($(id)).opacity);
+    function frame(now){
+      if(previous) time+=(now-previous)/1000;
+      previous=now;
+      const dpr=Math.min(devicePixelRatio,2), bounds=cam.getBoundingClientRect();
+      const w=Math.round(bounds.width*dpr), h=Math.round(bounds.height*dpr);
+      // The percentage pan resolves to CSS pixels, unlike the pigs’ SVG translations.
+      const travel=Math.round(-poseOf("world").f*400/bounds.width);
+      if(canvas.width!==w||canvas.height!==h){ canvas.width=w; canvas.height=h; }
+      if(w&&h) model.draw({
+        time,age:time-lastAction,look,calm:reduced(),settled:!SC.busy&&!game.over,
+        pos:poseOf("pigPos"),hop:poseOf("pigHop"),squash:poseOf("pigSquash"),hoist:poseOf("pigHoist"),
+        sway:-poseOf("swing").b*98,opacity:alpha("pigPos"),pan:travel/440,
+        hero:hero().dataset,buddy:$("buddyArt").dataset,buddyX:poseOf("buddy").e,
+        buddyHop:poseOf("buddyHop"),buddySq:poseOf("buddySquash"),
+        deck:alpha("pDeckFront"),post:alpha("pPost"),beam:alpha("pBeam"),brace:alpha("pBrace"),
+        bow:alpha("bow"),rope:poseOf("rope").d,door:poseOf("tdL").a,
+        hay:poseOf("hayFrontSq"),friend:-poseOf("hayBuddy").f/66,landing:lastLanding
+      });
+      raf=ctx.timers.requestAnimationFrame(frame);
+    }
+    function update(){
+      if(!mounted.isConnected){ dispose(); return; }
+      ctx.timers.cancelAnimationFrame(raf);
+      previous=0;
+      if(!document.hidden&&!sheetOpen()) raf=ctx.timers.requestAnimationFrame(frame);
+    }
+    try{
+      gl=canvas.getContext("webgl2",{antialias:true,powerPreference:"low-power"});
+      if(!gl){ fallback(); return; }
+      const backdrop=scenery.getContext("2d");
+      if(!backdrop){ fallback(); return; }
+      model=pigDiorama(gl,backdrop);
+      canvas.addEventListener("webglcontextlost",fallback);
+      document.addEventListener("visibilitychange",update);
+      observer.observe(root,{childList:true});
+      observer.observe($("app"),{attributes:true,attributeFilter:["inert"]});
+      $("world").before(scenery,canvas);
+      cam.classList.add("diorama");
+      display3d.setAttribute("aria-pressed","true");
+      theatre={dispose,react(tile){
+        lastAction=time;
+        look=tile?(tile.getBoundingClientRect().left-innerWidth/2)/180:0;
+      }};
+      update();
+    }catch{ fallback(); }
+  }
+  display3d.hidden=!pigSupports3D();
+  display3d.addEventListener("click",()=>{
+    if(theatre) theatre.dispose(); else openDiorama();
+    ctx.store.set(STORE_3D,!!theatre);
+  });
+  if(!display3d.hidden&&ctx.store.get(STORE_3D)===true) openDiorama();
+
   /* ============ boot ============ */
   ctx.keyboard($("kbd"));
   bind(); renderAlbum();
@@ -3109,12 +3690,14 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
       ev("tile size: short word is full size",()=>PigLogic.tileSize([6],374,5,112),42);
       ev("tile size: long word fits the row",()=>{ const t=PigLogic.tileSize([12],374,3,112); return 12*t+11*3<=374; },true);
       ev("tile size: long phrase stays within height",()=>{ const t=PigLogic.tileSize([2,4,3,3,2,8],374,5,112); return t<42&&t>=20; },true);
+      if(theatre) $("cam").classList.remove("diorama");
       const shown=el=>{ for(;el&&el.nodeType===1;el=el.parentNode) if(getComputedStyle(el).opacity==="0") return false; return true; };
       const atLog=(x,wx,wy)=>{ const prev=$("buddy").style.transform; pose("buddy",`translateX(${x}px)`); const pt=new DOMPoint(wx,wy).matrixTransform($("world").getScreenCTM()); const hit=document.elementsFromPoint(pt.x,pt.y).find(shown); pose("buddy",prev); return hit; };
       ev("log mouth is open: hollow shows across the whole opening",()=>[74,80,86].map(x=>atLog(BUDDY.hide,x,190)===$("logHollow")),[true,true,true]);
       ev("peeking onlooker shows through the mouth, not cut off at its middle",()=>$("buddy").contains(atLog(BUDDY.peek,76,192)),true);
       ev("ducked onlooker is out of sight in the mouth",()=>{ for(let x=69;x<=91;x++) for(let y=168;y<=212;y+=2) { const h=atLog(BUDDY.hide,x,y); if(!h||$("buddy").contains(h)) return x+","+y; } return "hidden"; },"hidden");
       ev("log rim not drawn over the peeking onlooker",()=>$("buddy").contains(atLog(BUDDY.peek,91,190)),true);
+      if(theatre) $("cam").classList.add("diorama");
       ev("hay hidden when the scene is set up",()=>[$("hayBack").style.opacity,$("hayFront").style.opacity],["0","0"]);
     }
   };
