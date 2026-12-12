@@ -18,9 +18,15 @@ import tempfile
 WORDS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "words", "words.json")
 BEGIN, END = "<!-- words:begin -->", "<!-- words:end -->"
 MUSIC = "uk-number-ones"
-CATEGORY_IDS = ["animals", "mythology", "plants", "gemstones", "birds", "food-and-drink", "geography", MUSIC]
+CATEGORY_IDS = ["animals", "mythology", "plants", "gemstones", "birds", "food-and-drink", "geography", "netflix-kids", MUSIC]
 MIN_WORDS = {cid: 180 for cid in CATEGORY_IDS} | {MUSIC: 400}
-DIFFICULTIES = {"easy", "medium", "hard"}
+DIFFICULTIES = ["easy", "medium", "hard"]
+# Outside the music list: the most answer letters and hint words for an easy entry (a 6-year-old)
+# and a medium one (a 9-year-old), the longest lower-case word in an easy hint, and the fewest
+# easy entries a category needs to play on its own at the easy level.
+LIMITS = {"easy": (8, 8), "medium": (10, 12)}
+EASY_HINT_WORD_LETTERS = 7
+MIN_EASY = 25
 ANSWER_CHARS = set(string.ascii_uppercase + string.digits + string.punctuation + " ")
 MUSIC_HINT = re.compile(r".+, (199\d|200\d)")
 
@@ -35,6 +41,12 @@ def hint_leaks(answer, hint):
     return False
 
 
+def long_hint_words(hint):
+    """Words over EASY_HINT_WORD_LETTERS letters, except capitalised names after the first word."""
+    return [run for i, word in enumerate(hint.split()) for run in re.findall(r"[A-Za-z]+", word)
+            if len(run) > EASY_HINT_WORD_LETTERS and not (i > 0 and run[0].isupper())]
+
+
 def validate(data):
     """Return a list of problems with the word data; empty means valid."""
     if not isinstance(data, dict) or data.get("version") != 1 or not isinstance(data.get("categories"), list):
@@ -44,45 +56,68 @@ def validate(data):
     if sorted(map(str, ids)) != sorted(CATEGORY_IDS):
         errors.append(f"category ids must be exactly {CATEGORY_IDS}, got {ids}")
     for cat in data["categories"]:
-        if not isinstance(cat, dict):
-            continue
-        cid = cat.get("id")
-        if not isinstance(cat.get("name"), str) or not cat["name"].strip():
-            errors.append(f"{cid}: missing name")
-        words = cat.get("words")
-        if not isinstance(words, list):
-            errors.append(f"{cid}: words must be a list")
-            continue
-        if len(words) < MIN_WORDS.get(cid, 0):
-            errors.append(f"{cid}: {len(words)} words, need at least {MIN_WORDS[cid]}")
-        seen = set()
-        for i, w in enumerate(words):
-            where = f"{cid}[{i}]"
-            if not isinstance(w, dict) or set(w) != {"answer", "hint", "difficulty"}:
-                errors.append(f"{where}: needs exactly answer, hint and difficulty")
-                continue
-            answer, hint, difficulty = w["answer"], w["hint"], w["difficulty"]
-            if not isinstance(answer, str) or not isinstance(hint, str):
-                errors.append(f"{where}: answer and hint must be strings")
-                continue
-            where = f"{cid}[{i}] {answer!r}"
-            letters = sum(c in string.ascii_uppercase for c in answer)
-            if not set(answer) <= ANSWER_CHARS or answer != " ".join(answer.split()) or letters == 0:
-                errors.append(f"{where}: answer must be A-Z, digits, punctuation and single spaces")
-            if cid != MUSIC and not 3 <= letters <= 14:
-                errors.append(f"{where}: {letters} letters, need 3-14")
-            if answer in seen:
-                errors.append(f"{where}: duplicate answer")
-            seen.add(answer)
-            if not isinstance(difficulty, str) or difficulty not in DIFFICULTIES:
-                errors.append(f"{where}: difficulty {difficulty!r} not one of easy, medium, hard")
-            if not hint.strip() or "\n" in hint or "\r" in hint:
-                errors.append(f"{where}: hint must be one non-empty line")
-            elif cid == MUSIC and not MUSIC_HINT.fullmatch(hint):
-                errors.append(f"{where}: music hint must be 'Artist, YEAR' with a year 1990-2009")
-            elif cid != MUSIC and hint_leaks(answer, hint):
-                errors.append(f"{where}: hint {hint!r} gives away the answer")
+        if isinstance(cat, dict):
+            errors += validate_category(cat)
     return errors
+
+
+def validate_category(cat):
+    """Return a list of problems with one category."""
+    errors = []
+    cid = cat.get("id")
+    if not isinstance(cat.get("name"), str) or not cat["name"].strip():
+        errors.append(f"{cid}: missing name")
+    words = cat.get("words")
+    if not isinstance(words, list):
+        return errors + [f"{cid}: words must be a list"]
+    if len(words) < MIN_WORDS.get(cid, 0):
+        errors.append(f"{cid}: {len(words)} words, need at least {MIN_WORDS[cid]}")
+    seen, easy = set(), 0
+    for i, w in enumerate(words):
+        where = f"{cid}[{i}]"
+        if not isinstance(w, dict) or set(w) != {"answer", "hint", "difficulty"}:
+            errors.append(f"{where}: needs exactly answer, hint and difficulty")
+            continue
+        answer, hint, difficulty = w["answer"], w["hint"], w["difficulty"]
+        if not isinstance(answer, str) or not isinstance(hint, str):
+            errors.append(f"{where}: answer and hint must be strings")
+            continue
+        where = f"{cid}[{i}] {answer!r}"
+        letters = sum(c in string.ascii_uppercase for c in answer)
+        if not set(answer) <= ANSWER_CHARS or answer != " ".join(answer.split()) or letters == 0:
+            errors.append(f"{where}: answer must be A-Z, digits, punctuation and single spaces")
+        if cid != MUSIC and not 3 <= letters <= 14:
+            errors.append(f"{where}: {letters} letters, need 3-14")
+        if answer in seen:
+            errors.append(f"{where}: duplicate answer")
+        seen.add(answer)
+        if not isinstance(difficulty, str) or difficulty not in DIFFICULTIES:
+            errors.append(f"{where}: difficulty {difficulty!r} not one of easy, medium, hard")
+        if not hint.strip() or "\n" in hint or "\r" in hint:
+            errors.append(f"{where}: hint must be one non-empty line")
+        elif cid == MUSIC and not MUSIC_HINT.fullmatch(hint):
+            errors.append(f"{where}: music hint must be 'Artist, YEAR' with a year 1990-2009")
+        elif cid != MUSIC and hint_leaks(answer, hint):
+            errors.append(f"{where}: hint {hint!r} gives away the answer")
+        if cid == MUSIC or difficulty not in LIMITS:
+            continue
+        easy += difficulty == "easy"
+        most_letters, most_words = LIMITS[difficulty]
+        if letters > most_letters:
+            errors.append(f"{where}: {letters} letters, {difficulty} answers have at most {most_letters}")
+        if len(hint.split()) > most_words:
+            errors.append(f"{where}: hint {hint!r} has {len(hint.split())} words, {difficulty} hints have at most {most_words}")
+        if difficulty == "easy" and long_hint_words(hint):
+            errors.append(f"{where}: easy hint word {long_hint_words(hint)[0]!r} is over {EASY_HINT_WORD_LETTERS} letters and not a name")
+    if cid != MUSIC and easy < MIN_EASY:
+        errors.append(f"{cid}: {easy} easy words, need at least {MIN_EASY}")
+    return errors
+
+
+def counts(data):
+    """One line per category: how many words it has at each difficulty."""
+    return [f"{c['id']}: " + ", ".join(f"{d} {sum(w.get('difficulty') == d for w in c['words'])}" for d in DIFFICULTIES)
+            + f" ({len(c['words'])})" for c in data["categories"]]
 
 
 def block(data):
@@ -140,6 +175,34 @@ def selftest():
     assert any("duplicate" in e for e in errors), errors
     assert validate({"version": 1, "categories": []}) != []
 
+    def problems(difficulty, answer, hint, index=0):
+        cat = json.loads(json.dumps(good["categories"][index]))
+        cat["words"][0] = {"answer": answer, "hint": hint, "difficulty": difficulty}
+        return validate_category(cat)
+
+    thirteen = "one two three four five six seven eight nine ten eleven twelve thirteen"
+    assert problems("easy", "ELEPHANT", "A big grey animal with a trunk") == []
+    assert problems("easy", "FIREMAN", "He puts out fires in Pontypandy") == [], "a capitalised name may be long"
+    assert "easy answers have at most 8" in problems("easy", "CROCODILE", "A green reptile")[0]
+    assert "easy hints have at most 8" in problems("easy", "DOG", "A pet that barks and runs and jumps about")[0]
+    assert "'elephants'" in problems("easy", "DOG", "A pet much smaller than elephants")[0]
+    assert "'Elephant'" in problems("easy", "DOG", "Elephant pets are rare")[0], "the first word is no name"
+    assert problems("medium", "CATERPILLA", "A baby moth or butterfly with lots of legs") == []
+    assert "medium answers have at most 10" in problems("medium", "CATERPILLAR", "Turns into a butterfly")[0]
+    assert "medium hints have at most 12" in problems("medium", "MOTH", thirteen)[0]
+    assert problems("hard", "CATERPILLAR", thirteen + " extraordinarily") == []
+    assert problems("easy", "CANDLE IN THE WIND 1997", "Elton John, 1997", index=-1) == [], "music keeps its own rules"
+
+    few = json.loads(json.dumps(good["categories"][0]))
+    for w in few["words"][MIN_EASY - 1:]:
+        w["difficulty"] = "hard"
+    assert validate_category(few) == [f"animals: {MIN_EASY - 1} easy words, need at least {MIN_EASY}"], validate_category(few)
+    music = json.loads(json.dumps(good["categories"][-1]))
+    for w in music["words"]:
+        w["difficulty"] = "hard"
+    assert validate_category(music) == [], "the music list needs no easy words"
+    assert counts(good)[0] == "animals: easy 180, medium 0, hard 0 (180)", counts(good)
+
     with tempfile.TemporaryDirectory() as tmp:
         def page(name, body):
             path = os.path.join(tmp, name)
@@ -185,9 +248,12 @@ def main(argv):
         return selftest()
     if argv == ["--check"]:
         with open(WORDS_PATH, encoding="utf-8") as f:
-            errors = validate(json.load(f))
+            data = json.load(f)
+        errors = validate(data)
         for e in errors:
             print(e, file=sys.stderr)
+        if not errors:
+            print("\n".join(counts(data)))
         return 1 if errors else 0
     if not argv or any(a.startswith("-") for a in argv):
         print(__doc__, file=sys.stderr)

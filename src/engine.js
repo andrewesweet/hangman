@@ -26,6 +26,17 @@ const Hangman = (() => {
   const KEEP_ONE = "Keep at least one category!";
   /* Prototype A renamed these category ids when the words moved to the shared schema. */
   const OLD_CAT_IDS = {food: "food-and-drink", music: "uk-number-ones"};
+  /* Word levels by the id kept in settings.level. A level lets in its difficulties (each level adds
+     to the one before) and presets word length and lives, which the sliders can still change. */
+  const LEVELS = {
+    easy: {name: "Age 6+", difficulties: ["easy"], min: 4, max: 8, lives: 10},
+    medium: {name: "Age 9+", difficulties: ["easy", "medium"], min: 4, max: 10, lives: 8},
+    hard: {name: "Grown-up", difficulties: ["easy", "medium", "hard"], min: 3, max: 14, lives: 6}
+  };
+  const DEFAULT_LEVEL = "medium";
+  /* Fresh settings leave these off: neither suits a young reader. */
+  const OFF_BY_DEFAULT = ["gemstones", "uk-number-ones"];
+  const ADDED_WITH_LEVELS = ["netflix-kids"];
 
   /* ---------------- pure rules ---------------- */
   const isLetter = ch => ch >= "A" && ch <= "Z";
@@ -53,9 +64,10 @@ const Hangman = (() => {
     return {cats, entries};
   }
   function filterEntries(entries, s){
+    const diffs = LEVELS[s.level].difficulties;
     return entries.filter(e => {
       const n = letterCount(e.answer);
-      return s.cats.includes(e.cat) && n >= s.min && n <= s.max && (s.phrases || !e.answer.includes(" "));
+      return s.cats.includes(e.cat) && diffs.includes(e.difficulty) && n >= s.min && n <= s.max && (s.phrases || !e.answer.includes(" "));
     });
   }
   /* Random entry, avoiding an immediate repeat when there is a choice. */
@@ -84,9 +96,10 @@ const Hangman = (() => {
     return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   }
   function yesterdayStr(){ const d = new Date(); d.setDate(d.getDate() - 1); return todayStr(d); }
-  /* The daily word ignores the player's filters, so everyone gets the same one. */
-  function dailyEntry(entries, cats, dateStr){
-    const pool = filterEntries(entries, {min: 3, max: 14, phrases: true, cats: cats.map(c => c.id)});
+  /* The daily word comes from the level's pool in the chosen categories and ignores word length
+     and phrases, so everyone with the same level and categories gets the same one. */
+  function dailyEntry(entries, s, dateStr){
+    const pool = filterEntries(entries, {level: s.level, cats: s.cats, min: 3, max: 14, phrases: true});
     const list = pool.length ? pool : entries;
     return list.length ? list[dailyIndex(dateStr, list.length)] : null;
   }
@@ -149,12 +162,18 @@ const Hangman = (() => {
   }
   function cleanSettings(v, cats){
     const o = isObj(v) ? v : {}, ids = cats.map(c => c.id);
-    let min = clamp(Number(o.min) || 3, 3, 14), max = clamp(Number(o.max) || 14, 3, 14);
+    /* Settings saved before levels existed move to the medium preset and gain the categories added with levels. */
+    const known = Object.keys(LEVELS).includes(o.level), level = known ? o.level : DEFAULT_LEVEL, preset = LEVELS[level];
+    let min = clamp((known && Number(o.min)) || preset.min, 3, 14), max = clamp((known && Number(o.max)) || preset.max, 3, 14);
     if (min > max) [min, max] = [max, min];
-    let picked = Array.isArray(o.cats) ? [...new Set(o.cats.map(k => catId(k, cats)))].filter(Boolean) : ids.slice();
-    if (!picked.length) picked = ids.slice();
-    return {min: Math.round(min), max: Math.round(max), phrases: o.phrases !== false, cats: picked,
-      lives: Math.round(clamp(Number(o.lives) || 6, 4, 10)), muted: o.muted === true, quick: o.quick === true};
+    const on = ids.filter(id => !OFF_BY_DEFAULT.includes(id)), defaults = on.length ? on : ids;
+    let picked = Array.isArray(o.cats) ? [...new Set(o.cats.map(k => catId(k, cats)))].filter(Boolean) : defaults.slice();
+    /* Saves from before levels stored every category by default, so they also lose the grown-up ones. */
+    if (!known && Array.isArray(o.cats)) picked = picked.filter(id => !OFF_BY_DEFAULT.includes(id))
+      .concat(ADDED_WITH_LEVELS.filter(id => ids.includes(id) && !picked.includes(id)));
+    if (!picked.length) picked = defaults.slice();
+    return {level, min: Math.round(min), max: Math.round(max), phrases: o.phrases !== false, cats: picked,
+      lives: Math.round(clamp((known && Number(o.lives)) || preset.lives, 4, 10)), muted: o.muted === true, quick: o.quick === true};
   }
   function cleanStats(v, cats){
     const o = isObj(v) ? v : {}, wins = {}, badges = {};
@@ -175,9 +194,9 @@ const Hangman = (() => {
   function legacySettings(store, cats){
     const a = store.get("hangman-a:settings"), b = store.get("hangman-b:settings"), c = store.get("hangman-c:settings");
     const quick = isObj(c) ? c.quick : false;
-    if (isObj(b)) return {min: b.minLen, max: b.maxLen, phrases: b.phrases, cats: b.cats, lives: b.lives, muted: b.muted, quick};
+    if (isObj(b)) return {phrases: b.phrases, cats: b.cats, muted: b.muted, quick};
     if (isObj(a)) return Object.assign({}, a, {quick});
-    if (isObj(c)) return {min: c.min, max: c.max, phrases: c.phrases, lives: c.lives, quick, muted: c.mute,
+    if (isObj(c)) return {phrases: c.phrases, quick, muted: c.mute,
       cats: isObj(c.cats) ? cats.filter(k => (k.id in c.cats ? c.cats[k.id] : c.cats[k.name.toLowerCase()]) !== false).map(k => k.id) : undefined};
     return null;
   }
@@ -218,7 +237,7 @@ const Hangman = (() => {
   function begin(){
     if (game && game.entry && !game.over) run.combo = 0;
     if (runOver) { run = {score: 0, combo: 0}; runOver = false; }
-    const entry = mode === "daily" ? dailyEntry(words.entries, words.cats, todayStr())
+    const entry = mode === "daily" ? dailyEntry(words.entries, settings, todayStr())
       : pickEntry(filterEntries(words.entries, settings), lastAnswer);
     if (entry) lastAnswer = entry.answer;
     game = {entry, mode, lives: settings.lives, guessed: new Set(), wrong: [], misses: 0, hits: 0,
@@ -317,7 +336,7 @@ const Hangman = (() => {
   }
 
   /* ---------------- settings form ---------------- */
-  const filterKey = () => JSON.stringify([settings.min, settings.max, settings.phrases, settings.cats.slice().sort(), settings.lives, mode]);
+  const filterKey = () => JSON.stringify([settings.level, settings.min, settings.max, settings.phrases, settings.cats.slice().sort(), settings.lives, mode]);
   function editSettings(){ snapshot = filterKey(); syncForm(); }
   /* Closing settings starts a new word only when the filters, lives or mode changed. */
   function doneSettings(){
@@ -328,6 +347,12 @@ const Hangman = (() => {
   }
   function settingsChanged(){ if (skin && skin.sync) skin.sync(); syncForm(); }
   function resetSettings(){ settings = cleanSettings({}, words.cats); saveSettings(); settingsChanged(); }
+  /* Picking a level applies its preset; the sliders can still change it afterwards. */
+  function setLevel(id){
+    const L = LEVELS[id];
+    Object.assign(settings, {level: id, min: L.min, max: L.max, lives: L.lives});
+    saveSettings(); settingsChanged();
+  }
   function toggleSound(){ settings.muted = !settings.muted; saveSettings(); settingsChanged(); return settings.muted; }
   function resetStats(){ stats = cleanStats({}, words.cats); run = {score: 0, combo: 0}; saveStats(); }
 
@@ -367,8 +392,10 @@ const Hangman = (() => {
     return r;
   }
   function buildForm(box){
-    const f = el("div", "hm-form");
+    const f = el("div", "hm-form"), levels = radios("hm-level", Object.keys(LEVELS).map(k => [k, LEVELS[k].name]), setLevel);
+    levels.classList.add("hm-levels");
     f.append(
+      row("Word level", "hm-level-label", levels),
       row("Look", "hm-skin-label", radios("hm-skin", Object.keys(skins).map(k => [k, skins[k].meta.name]), switchSkin)),
       row("Mode", "hm-mode-label", radios("hm-mode", [["free", "Free play"], ["daily", "Daily puzzle"]], m => { mode = m; })),
       range("hm-min", "Shortest word", 3, 14, v => { settings.min = v; if (settings.max < v) settings.max = v; }),
@@ -402,7 +429,8 @@ const Hangman = (() => {
   }
   function syncForm(){
     if (!form) return;
-    for (const i of form.querySelectorAll("input[type=radio]")) i.checked = i.value === (i.name === "hm-skin" ? skinId : mode);
+    const picked = {"hm-level": settings.level, "hm-skin": skinId, "hm-mode": mode};
+    for (const i of form.querySelectorAll("input[type=radio]")) i.checked = i.value === picked[i.name];
     for (const [id, v] of [["hm-min", settings.min], ["hm-max", settings.max], ["hm-lives", settings.lives]]) {
       const i = form.querySelector("#" + id);
       i.value = v; i.parentNode.querySelector("output").textContent = v;

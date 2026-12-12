@@ -58,13 +58,15 @@ Hangman.selftest.pure = function(t){
   t("absent data gives nothing", () => [P.parseWords(null).cats.length, P.parseWords({version: 1}).entries.length], [0, 0]);
 
   /* filtering and picking */
-  const all = {min: 3, max: 14, phrases: true, cats: ["birds", "plants"]};
+  const all = {level: "hard", min: 3, max: 14, phrases: true, cats: ["birds", "plants"]};
   const answers = s => P.filterEntries(fx.entries, Object.assign({}, all, s)).map(e => e.answer);
   t("filter: all on", () => answers({}), ["OWL", "GREAT TIT", "KINGFISHER", "OAK"]);
   t("filter: phrases off", () => answers({phrases: false}), ["OWL", "KINGFISHER", "OAK"]);
   t("filter: length counts letters only", () => answers({min: 4, max: 9}), ["GREAT TIT"]);
   t("filter: 10-letter edge inclusive", () => answers({min: 10, max: 10}), ["KINGFISHER"]);
   t("filter: category off", () => answers({cats: ["plants"]}), ["OAK"]);
+  t("filter: each level adds the next difficulty", () => ["easy", "medium", "hard"].map(level => answers({level})),
+    [["OWL"], ["OWL", "KINGFISHER", "OAK"], ["OWL", "GREAT TIT", "KINGFISHER", "OAK"]]);
   t("pick: empty gives null", () => P.pickEntry([], "X"), null);
   t("pick: avoids an immediate repeat", () => P.pickEntry([{answer: "A"}, {answer: "B"}], "A", () => 0).answer, "B");
   t("pick: single entry repeats", () => P.pickEntry([{answer: "A"}], "A").answer, "A");
@@ -85,19 +87,37 @@ Hangman.selftest.pure = function(t){
     for (let i = 0; i < 366; i++, d.setDate(d.getDate() + 1)) { const k = P.dailyIndex(P.todayStr(d), 37); if (!(k >= 0 && k < 37)) return P.todayStr(d); }
     return "ok";
   }, "ok");
-  t("daily word ignores the filters", () => {
-    const w = H.words;
-    return P.dailyEntry(w.entries, w.cats, "2026-10-26") === P.dailyEntry(w.entries, w.cats, "2026-10-26") && !!P.dailyEntry(w.entries, w.cats, "2026-10-26");
+  const everyCat = {level: "hard", cats: H.words.cats.map(c => c.id)};
+  t("daily word is fixed per date and ignores length and phrases", () => {
+    const w = H.words, d = P.dailyEntry(w.entries, everyCat, "2026-10-26");
+    return !!d && d === P.dailyEntry(w.entries, Object.assign({min: 14, max: 14, phrases: false}, everyCat), "2026-10-26");
   });
+  t("daily word comes from the level's pool and chosen categories", () => {
+    const d = new Date(2026, 0, 1), cats = ["animals", "plants"], got = new Set();
+    for (let i = 0; i < 60; i++, d.setDate(d.getDate() + 1)) {
+      const e = P.dailyEntry(H.words.entries, {level: "easy", cats}, P.todayStr(d));
+      got.add(e.difficulty + " " + (cats.includes(e.cat) ? "in" : e.cat));
+    }
+    return [...got];
+  }, ["easy in"]);
 
   /* settings and stats clean-up */
   const cats = [{id: "food-and-drink", name: "Food and drink"}, {id: "birds", name: "Birds"}, {id: "uk-number-ones", name: "UK number ones"}];
   const ids = cats.map(c => c.id);
-  t("bad settings reset to defaults", () => P.cleanSettings("junk", cats), {min: 3, max: 14, phrases: true, cats: ids, lives: 6, muted: false, quick: false});
-  t("settings clamp: lives 4-10, lengths 3-14", () => { const s = P.cleanSettings({min: 1, max: 99, lives: 99}, cats); return [s.min, s.max, s.lives, P.cleanSettings({lives: 2}, cats).lives]; }, [3, 14, 10, 4]);
-  t("settings swap an inverted range", () => { const s = P.cleanSettings({min: 9, max: 4}, cats); return [s.min, s.max]; }, [4, 9]);
-  t("settings drop unknown categories, none left means all", () => [P.cleanSettings({cats: ["birds", "myth"]}, cats).cats, P.cleanSettings({cats: ["myth"]}, cats).cats], [["birds"], ids]);
-  t("settings map old category ids and names", () => P.cleanSettings({cats: ["food", "music", "birds"]}, cats).cats.sort(), ids.slice().sort());
+  t("bad settings reset to the medium preset, music off", () => P.cleanSettings("junk", cats),
+    {level: "medium", min: 4, max: 10, phrases: true, cats: ["food-and-drink", "birds"], lives: 8, muted: false, quick: false});
+  t("settings from before levels move to the medium preset", () => [P.cleanSettings({min: 3, max: 14, lives: 6}, cats), P.cleanSettings({level: "expert", min: 5}, cats)]
+    .map(s => [s.level, s.min, s.max, s.lives]), [["medium", 4, 10, 8], ["medium", 4, 10, 8]]);
+  t("settings from before levels gain Netflix kids and keep their other choices", () => P.cleanSettings({cats: ["birds"]}, H.words.cats).cats, ["birds", "netflix-kids"]);
+  t("settings from before levels drop the grown-up categories", () => P.cleanSettings({cats: ["birds", "gemstones", "uk-number-ones"]}, H.words.cats).cats, ["birds", "netflix-kids"]);
+  t("settings with a level keep their categories as chosen", () => P.cleanSettings({level: "easy", cats: ["birds"]}, cats).cats, ["birds"]);
+  t("settings keep a known level", () => P.cleanSettings({level: "easy"}, cats).level, "easy");
+  t("settings clamp: lives 4-10, lengths 3-14", () => { const s = P.cleanSettings({level: "hard", min: 1, max: 99, lives: 99}, cats); return [s.min, s.max, s.lives, P.cleanSettings({level: "hard", lives: 2}, cats).lives]; }, [3, 14, 10, 4]);
+  t("settings swap an inverted range", () => { const s = P.cleanSettings({level: "hard", min: 9, max: 4}, cats); return [s.min, s.max]; }, [4, 9]);
+  t("settings drop unknown categories, none left means the defaults", () => [P.cleanSettings({cats: ["birds", "myth"]}, cats).cats, P.cleanSettings({cats: ["myth"]}, cats).cats],
+    [["birds"], ["food-and-drink", "birds"]]);
+  t("settings keep stored categories that are off by default", () => P.cleanSettings({level: "hard", cats: ["uk-number-ones"]}, cats).cats, ["uk-number-ones"]);
+  t("settings map old category ids and names", () => P.cleanSettings({level: "hard", cats: ["food", "music", "birds"]}, cats).cats.sort(), ids.slice().sort());
   t("bad stats reset", () => P.cleanStats("junk", cats).played, 0);
   t("stats map old category keys", () => P.cleanStats({winsPerCat: {"food and drink": 3, food: 1, birds: 2, gone: 4}}, cats).winsPerCat, {"food-and-drink": 4, birds: 2});
   t("stats keep only known badges", () => P.cleanStats({badges: {a: {flawless: 5, nope: 1}, b: [1], c: "x"}}, cats).badges, {a: {flawless: 5}, b: {}, c: {}});
@@ -114,7 +134,7 @@ Hangman.selftest.pure = function(t){
   const store3 = fill({"hangman-a:settings": A.settings, "hangman-a:stats": A.stats, "hangman-b:settings": B.settings,
     "hangman-b:stats": B.stats, "hangman-c:settings": C.settings, "hangman-c:stats": C.stats});
   t("migration prefers B's settings, keeps C's quick bonus", () => P.cleanSettings(P.legacySettings(store3, cats), cats),
-    {min: 5, max: 9, phrases: true, cats: ["birds"], lives: 7, muted: false, quick: true});
+    {level: "medium", min: 4, max: 10, phrases: true, cats: ["birds"], lives: 8, muted: false, quick: true});
   t("migration prefers B's streaks, merges every album", () => {
     const s = P.cleanStats(P.legacyStats(store3), cats);
     return [s.streak, s.best, s.played, s.won, s.dailyStreak, s.treats, s.bestScore, s.winsPerCat, Object.keys(s.badges.a), Object.keys(s.badges.b), Object.keys(s.badges.c)];
@@ -126,9 +146,9 @@ Hangman.selftest.pure = function(t){
   t("migration from C alone", () => {
     const s = P.cleanSettings(P.legacySettings(storeC, cats), cats), st = P.cleanStats(P.legacyStats(storeC), cats);
     return [s.cats, s.lives, s.muted, s.quick, st.won, st.best, st.bestScore];
-  }, [["birds", "uk-number-ones"], 5, true, true, 3, 3, 640]);
+  }, [["birds"], 8, true, true, 3, 3, 640]);
   const junk = fill({"hangman-a:settings": "{oops", "hangman-b:settings": "[1,2]", "hangman-b:stats": "null", "hangman-c:stats": "\"str\"", "hangman-a:stats": "{\"streak\":\"x\",\"badges\":7}"});
-  t("malformed old data never breaks the game", () => [P.cleanSettings(P.legacySettings(junk, cats), cats).lives, P.cleanStats(P.legacyStats(junk), cats).streak], [6, 0]);
+  t("malformed old data never breaks the game", () => [P.cleanSettings(P.legacySettings(junk, cats), cats).lives, P.cleanStats(P.legacyStats(junk), cats).streak], [8, 0]);
   t("no old data gives defaults", () => [P.legacySettings(fill({}), cats), P.legacyStats(fill({}))], [null, null]);
   t("corrupt storage reads as nothing", () => fill({k: "{oops"}).get("k"), null);
   t("one words block on the page", () => document.querySelectorAll("#hangman-words").length, 1);
@@ -166,7 +186,7 @@ Hangman.selftest.skins = function(t){
   t("after a loss the next word starts a fresh run", () => { freshWord(); return H.run.score; }, 0);
   H.setMode("daily");
   g = H.game;
-  t("daily mode plays the day's word", () => g.mode === "daily" && g.entry === P.dailyEntry(H.words.entries, H.words.cats, P.todayStr()));
+  t("daily mode plays the day's word", () => g.mode === "daily" && g.entry === P.dailyEntry(H.words.entries, H.settings, P.todayStr()));
   t("daily mode refuses another word", () => [H.newGame({auto: true}), H.game === g], [false, true]);
   H.setSettings(Object.assign({}, H.settings, {lives: 4}));
   const streak = H.stats.streak;
@@ -176,6 +196,21 @@ Hangman.selftest.skins = function(t){
   t("lives come from settings, 4-10", () => [H.game.lives, (H.setSettings(Object.assign({}, H.settings, {lives: 12})), H.settings.lives)], [4, 10]);
   t("closing settings unchanged keeps the word", () => { const w = H.game; H.editSettings(); return H.doneSettings() === false && H.game === w; });
   t("closing settings after a filter change starts a new word", () => { const w = H.game; H.editSettings(); H.settings.lives = 6; return H.doneSettings() === true && H.game !== w && H.game.lives === 6; });
+  const formInput = sel => H.root.querySelector("[data-hm-settings] " + sel);
+  t("the level picker comes first in the settings form", () => H.root.querySelector("[data-hm-settings] input[type=radio]").name, "hm-level");
+  t("picking a level applies its preset and plays its pool", () => {
+    H.editSettings();
+    formInput('input[name=hm-level][value=easy]').click();
+    const s = H.settings;
+    H.doneSettings();
+    return [s.level, s.min, s.max, s.lives, H.game.lives, H.game.entry.difficulty, formInput('input[name=hm-level][value=easy]').checked];
+  }, ["easy", 4, 8, 10, 10, "easy", true]);
+  t("the sliders still change a preset", () => {
+    const r = formInput("#hm-max");
+    r.value = 6; r.dispatchEvent(new Event("input"));
+    return [H.settings.level, H.settings.max];
+  }, ["easy", 6]);
+  H.setSettings(Object.assign({}, H.settings, {level: "medium", min: 3, max: 14, lives: 6}));
 
   for (const id of ids) {
     H.switchSkin(id);

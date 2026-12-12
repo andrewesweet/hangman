@@ -20,6 +20,13 @@ _Avoid_: topic, pack
 One guessable word taken from the shared word schema: an answer, an optional hint, a difficulty and the category it belongs to.
 _Avoid_: word, question
 
+**Difficulty**:
+Who can play an entry: easy is a 6-year-old (Year 1/2), medium a 9-year-old (Year 4/5) and hard a stretch or an adult. `words/README.md` gives the rules for each.
+
+**Word level**:
+The setting that says who is playing: "Age 6+", "Age 9+" or "Grown-up". Each level plays its difficulty and every easier one, and picking a level presets the word lengths and lives.
+_Avoid_: difficulty setting, mode
+
 **Answer**:
 The word or phrase a round is built on. Only A–Z letters are guessable; every other character shows from the start.
 _Avoid_: solution
@@ -45,7 +52,7 @@ _Avoid_: perfect
 Consecutive wins in free play, tracked with its best value. Daily wins have their own daily streak; a lost daily puzzle leaves the free-play streak intact.
 
 **Daily puzzle**:
-The one deterministic word for the date, the same for everyone. It ignores the word filters and can be won once per day.
+The one deterministic word for the date, drawn from the word level's entries in the chosen categories. It ignores word length and phrases, so it is the same for everyone with the same level and categories, and it can be won once per day.
 _Avoid_: challenge of the day
 
 **Badge**:
