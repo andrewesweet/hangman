@@ -857,13 +857,12 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
     const canvas=document.createElement("canvas"), cam=$("cam");
     canvas.setAttribute("aria-hidden","true");
     const scenery=canvas.cloneNode();
-    let gl,backdrop,model,raf,previous=0,time=0,lastAction=0,look=0;
+    let gl,backdrop,model,raf,previous=0,time=0,lastAction=0,look=0,drawn="";
     const observer=new MutationObserver(update);
     function dispose(){
       observer.disconnect();
       ctx.timers.cancelAnimationFrame(raf);
       document.removeEventListener("visibilitychange",update);
-      removeEventListener("resize",update);
       canvas.removeEventListener("webglcontextlost",lost);
       canvas.removeEventListener("webglcontextrestored",restored);
       model?.dispose();
@@ -890,6 +889,7 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
     }
     function restored(){
       try{ model=pigDiorama(gl,backdrop); }catch{ fallback(); return; }
+      drawn="";
       show(true);
       update();
     }
@@ -904,20 +904,22 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
       // The percentage pan resolves to CSS pixels, unlike the pigs’ SVG translations.
       const travel=Math.round(-poseOf("world").f*400/bounds.width);
       if(canvas.width!==w||canvas.height!==h){ canvas.width=w; canvas.height=h; }
-      const calm=reduced(), settled=!SC.busy&&!game.over;
-      if(w&&h) model.draw({
-        time,age:time-lastAction,look,calm,settled,
+      const calm=reduced(), scene={
+        time,age:time-lastAction,look,calm,settled:!SC.busy&&!game.over,
         pos:poseOf("pigPos"),hop:poseOf("pigHop"),squash:poseOf("pigSquash"),hoist:poseOf("pigHoist"),
         sway:-poseOf("swing").b*98,opacity:alpha("pigPos"),pan:travel/440,
-        hero:hero().dataset,buddy:$("buddyArt").dataset,buddyX:poseOf("buddy").e,
+        hero:{...hero().dataset},buddy:{...$("buddyArt").dataset},buddyX:poseOf("buddy").e,
         buddyHop:poseOf("buddyHop"),buddySq:poseOf("buddySquash"),
         deck:alpha("pDeckFront"),post:alpha("pPost"),beam:alpha("pBeam"),brace:alpha("pBrace"),
         bow:alpha("bow"),rope:poseOf("rope").d,door:poseOf("tdL").a,
         hay:poseOf("hayFrontSq"),friend:-poseOf("hayBuddy").f/66,landing:lastLanding,
         treats:lastLanding==="veg"?Array.from($("strawFx").querySelectorAll("text"),matrix):[]
-      });
-      // A calm, settled scene draws the same frame every time, so wait for the next change.
-      if(!(calm&&settled)) raf=ctx.timers.requestAnimationFrame(frame);
+      };
+      // Calm frames ignore time, so an unchanged pose would redraw the same picture on the GPU.
+      const key=calm?JSON.stringify([w,h,{...scene,time:0,age:0,look:0}]):"";
+      if(w&&h&&(!key||key!==drawn)) model.draw(scene);
+      drawn=key;
+      raf=ctx.timers.requestAnimationFrame(frame);
     }
     function update(){
       if(!mounted.isConnected){ dispose(); return; }
@@ -934,7 +936,6 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
       canvas.addEventListener("webglcontextlost",lost);
       canvas.addEventListener("webglcontextrestored",restored);
       document.addEventListener("visibilitychange",update);
-      addEventListener("resize",update);
       observer.observe(root,{childList:true});
       observer.observe($("app"),{attributes:true,attributeFilter:["inert"]});
       $("world").before(scenery,canvas);
@@ -943,7 +944,6 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
       theatre={dispose,react(tile){
         lastAction=time;
         look=tile?(tile.getBoundingClientRect().left-innerWidth/2)/180:0;
-        update();
       }};
       update();
     }catch{ fallback(); }
