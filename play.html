@@ -3621,13 +3621,14 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
     const canvas=document.createElement("canvas"), cam=$("cam");
     canvas.setAttribute("aria-hidden","true");
     const scenery=canvas.cloneNode();
-    let gl,model,raf,previous=0,time=0,lastAction=0,look=0;
+    let gl,backdrop,model,raf,previous=0,time=0,lastAction=0,look=0,drawn="";
     const observer=new MutationObserver(update);
     function dispose(){
       observer.disconnect();
       ctx.timers.cancelAnimationFrame(raf);
       document.removeEventListener("visibilitychange",update);
-      canvas.removeEventListener("webglcontextlost",fallback);
+      canvas.removeEventListener("webglcontextlost",lost);
+      canvas.removeEventListener("webglcontextrestored",restored);
       model?.dispose();
       gl?.getExtension("WEBGL_lose_context")?.loseContext();
       canvas.remove(); scenery.remove();
@@ -3638,6 +3639,23 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
     function fallback(){
       dispose();
       display3d.hidden=true;
+    }
+    /* iOS drops contexts of backgrounded pages: show 2D meanwhile and rebuild when it comes back. */
+    function show(on){
+      canvas.hidden=scenery.hidden=!on;
+      cam.classList.toggle("diorama",on);
+    }
+    function lost(e){
+      e.preventDefault();
+      model=null;
+      show(false);
+      update();
+    }
+    function restored(){
+      try{ model=pigDiorama(gl,backdrop); }catch{ fallback(); return; }
+      drawn="";
+      show(true);
+      update();
     }
     const matrix=element=>new DOMMatrixReadOnly(getComputedStyle(element).transform);
     const poseOf=id=>matrix($(id));
@@ -3650,37 +3668,42 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
       // The percentage pan resolves to CSS pixels, unlike the pigs’ SVG translations.
       const travel=Math.round(-poseOf("world").f*400/bounds.width);
       if(canvas.width!==w||canvas.height!==h){ canvas.width=w; canvas.height=h; }
-      if(w&&h) model.draw({
-        time,age:time-lastAction,look,calm:reduced(),settled:!SC.busy&&!game.over,
+      const calm=reduced(), scene={
+        time,age:time-lastAction,look,calm,settled:!SC.busy&&!game.over,
         pos:poseOf("pigPos"),hop:poseOf("pigHop"),squash:poseOf("pigSquash"),hoist:poseOf("pigHoist"),
         sway:-poseOf("swing").b*98,opacity:alpha("pigPos"),pan:travel/440,
-        hero:hero().dataset,buddy:$("buddyArt").dataset,buddyX:poseOf("buddy").e,
+        hero:{...hero().dataset},buddy:{...$("buddyArt").dataset},buddyX:poseOf("buddy").e,
         buddyHop:poseOf("buddyHop"),buddySq:poseOf("buddySquash"),
         deck:alpha("pDeckFront"),post:alpha("pPost"),beam:alpha("pBeam"),brace:alpha("pBrace"),
         bow:alpha("bow"),rope:poseOf("rope").d,door:poseOf("tdL").a,
         hay:poseOf("hayFrontSq"),friend:-poseOf("hayBuddy").f/66,landing:lastLanding,
         treats:lastLanding==="veg"?Array.from($("strawFx").querySelectorAll("text"),matrix):[]
-      });
+      };
+      // Calm frames ignore time, so an unchanged pose would redraw the same picture on the GPU.
+      const key=calm?JSON.stringify([w,h,{...scene,time:0,age:0,look:0}]):"";
+      if(w&&h&&(!key||key!==drawn)) model.draw(scene);
+      drawn=key;
       raf=ctx.timers.requestAnimationFrame(frame);
     }
     function update(){
       if(!mounted.isConnected){ dispose(); return; }
       ctx.timers.cancelAnimationFrame(raf);
       previous=0;
-      if(!document.hidden&&!sheetOpen()) raf=ctx.timers.requestAnimationFrame(frame);
+      if(model&&!document.hidden&&!sheetOpen()) raf=ctx.timers.requestAnimationFrame(frame);
     }
     try{
       gl=canvas.getContext("webgl2",{antialias:true,powerPreference:"low-power"});
       if(!gl){ fallback(); return; }
-      const backdrop=scenery.getContext("2d");
+      backdrop=scenery.getContext("2d");
       if(!backdrop){ fallback(); return; }
       model=pigDiorama(gl,backdrop);
-      canvas.addEventListener("webglcontextlost",fallback);
+      canvas.addEventListener("webglcontextlost",lost);
+      canvas.addEventListener("webglcontextrestored",restored);
       document.addEventListener("visibilitychange",update);
       observer.observe(root,{childList:true});
       observer.observe($("app"),{attributes:true,attributeFilter:["inert"]});
       $("world").before(scenery,canvas);
-      cam.classList.add("diorama");
+      show(true);
       display3d.setAttribute("aria-pressed","true");
       theatre={dispose,react(tile){
         lastAction=time;
