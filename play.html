@@ -1961,6 +1961,8 @@ input[type=range]{accent-color:var(--pink-500);width:130px;height:44px}
 .pig .p-carrot,.pig .p-dandelion{transform:translateY(6px)}
 .pig .p-bird{transform:translate(64px,-56px) rotate(16deg);transition:opacity 160ms ease,transform 680ms var(--ease-out)}
 .pig[data-prop="hat"] .p-hat,.pig[data-prop="shades"] .p-shades,.pig[data-prop="carrot"] .p-carrot,.pig[data-prop="dandelion"] .p-dandelion,.pig[data-prop="bird"] .p-bird{opacity:1;transform:none}
+#heroArt .rump{transition:transform 240ms var(--ease-out)}
+#heroArt[data-harness="on"] .rump{transform:translateX(-15px)}
 .pig[data-dangle="on"] .feet{animation:dangle 900ms ease-in-out infinite alternate}
 @keyframes dangle{from{transform:translateY(0)}to{transform:translateY(1.6px)}}
 .blink{transform-box:fill-box;transform-origin:center;animation:blink 5.2s infinite}
@@ -1979,7 +1981,7 @@ input[type=range]{accent-color:var(--pink-500);width:130px;height:44px}
 @media (prefers-reduced-motion:reduce){
   .blink,.tremble,.drip,.cloud,.pig[data-dangle="on"] .feet{animation:none}
   .pig .prop,#hinttext{transform:none}
-  .seg .pill{transition:none}
+  .seg .pill,#heroArt .rump{transition:none}
   .card{transform:none;opacity:0;transition:opacity 220ms ease}
   .sheet.open .card{opacity:1;transition-duration:220ms}
   #toast{transform:translate(-50%,0)}
@@ -2059,7 +2061,7 @@ input[type=range]{accent-color:var(--pink-500);width:130px;height:44px}
         <!-- hay pile: hidden until the first landing -->
         <g id="hayBack" style="opacity:0">
           <g transform="translate(335 700)"><g id="hayBackSq"><path d="M-72 2C-68-62-40-90 0-98S68-60 70 2z" fill="#e7bd57"/><path d="M-40-70l-8-10M-10-88l-2-12M22-84l8-10M48-60l10-6" stroke="#c99a3a" stroke-width="2.4" stroke-linecap="round"/></g></g>
-          <g transform="translate(282 740)"><g id="hayBuddy"><g class="pig" data-mood="joy" id="hayBuddyArt" transform="scale(0.72)"></g></g></g>
+          <g transform="translate(288 740)"><g id="hayBuddy"><g class="pig" data-mood="joy" id="hayBuddyArt" transform="scale(0.72)"></g></g></g>
         </g>
         <!-- gallows, built piece by piece -->
         <g id="pDeckBack" style="opacity:0">
@@ -2081,10 +2083,10 @@ input[type=range]{accent-color:var(--pink-500);width:130px;height:44px}
           </g>
         </g></g></g>
         <g id="pDeckFront" style="opacity:0">
-          <rect x="252" y="188" width="54" height="8" rx="2" fill="url(#wood)" stroke="#8a5a35" stroke-width="1.5"/>
-          <rect x="358" y="188" width="8" height="8" rx="2" fill="url(#wood)" stroke="#8a5a35" stroke-width="1.5"/>
-          <g transform="translate(306 188)"><g id="tdL"><rect width="26" height="8" rx="1.5" fill="#c38c57" stroke="#8a5a35" stroke-width="1.5"/></g></g>
-          <g transform="translate(358 188)"><g id="tdR"><rect x="-26" width="26" height="8" rx="1.5" fill="#c38c57" stroke="#8a5a35" stroke-width="1.5"/></g></g>
+          <rect x="252" y="188" width="48" height="8" rx="2" fill="url(#wood)" stroke="#8a5a35" stroke-width="1.5"/>
+          <rect x="364" y="188" width="8" height="8" rx="2" fill="url(#wood)" stroke="#8a5a35" stroke-width="1.5"/>
+          <g transform="translate(300 188)"><g id="tdL"><rect width="32" height="8" rx="1.5" fill="#c38c57" stroke="#8a5a35" stroke-width="1.5"/></g></g>
+          <g transform="translate(364 188)"><g id="tdR"><rect x="-32" width="32" height="8" rx="1.5" fill="#c38c57" stroke="#8a5a35" stroke-width="1.5"/></g></g>
         </g>
         <g id="hayFront" style="opacity:0"><g transform="translate(335 700)"><g id="hayFrontSq"><path d="M-76 2C-66-44-38-62 0-66S66-44 72 2z" fill="url(#hayG)"/><path d="M-50-30l-10-8M-24-52l-6-10M4-60l2-12M30-52l8-9M54-32l10-6M-36-14l-8-4M20-20l9-5" stroke="#c99a3a" stroke-width="2.4" stroke-linecap="round"/></g></g></g>
         <g id="strawFx"></g><g id="dust"></g><g id="hearts"></g>
@@ -3072,7 +3074,7 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
     const eyes=r=>`<circle cx="-10" cy="-30" r="${r}" fill="#2a1520"/><circle cx="10" cy="-30" r="${r}" fill="#2a1520"/><circle cx="-8.7" cy="-31.4" r="1.25" fill="#fff"/><circle cx="11.3" cy="-31.4" r="1.25" fill="#fff"/>`;
     const line=`stroke="#7a2f48" stroke-width="1.8" fill="none" stroke-linecap="round"`;
     return `<g class="hz"><path d="M-21-26L0-64L21-26" stroke="#e14e87" stroke-width="3.4" fill="none" stroke-linejoin="round"/><circle cx="0" cy="-66" r="4" fill="none" stroke="#b93a6c" stroke-width="2.6"/></g>
-    <g transform="scale(${buddy?-1:1} 1)">
+    <g class="rump" transform="scale(${buddy?-1:1} 1)">
       <ellipse class="feet" cx="27" cy="-4" rx="5.4" ry="3.1" fill="#f2a9ba"/>
       <ellipse cx="16" cy="-21" rx="26" ry="20" fill="#fffdf8" stroke="#e5d6c8"/>
       <path d="M32-36.8Q37-23 33-5.9A26 20 0 0 0 32-36.8" fill="${P?"#35313c":ginger}"/>
@@ -3098,7 +3100,7 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
   }
 
   /* ============ scene: one continuous world moved with WAAPI, transform and opacity only ============ */
-  const HOME={x:168,y:212}, TRAP={x:332,y:188}, ROPE=40, HOIST=12, POP_Y=654;
+  const HOME={x:168,y:212}, TRAP={x:332,y:188}, ROPE=40, HOIST=12, POP_Y=654, FRIEND_RISE=84;
   const BUDDY={hide:44,peek:86,out:112}; /* translateX into, at and beyond the log mouth */
   const CAM_DOWN="translateY(-62.857%)", BG_DOWN="translateY(-36.667%)"; /* 440 of 700 world units; the sky follows at 0.35x */
   /* each piece's hidden pose: building animates from here to rest, dismantling animates back */
@@ -3455,7 +3457,7 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
   const BURIED=["hat","carrot","dandelion"]; /* props she pops up already holding or wearing */
   function flourish(v){
     const art=hero(), sq=$("pigSquash"), nudge=k=>[{transform:"scale(1,1)"},{transform:`scale(${1+.05*k},${1-.06*k})`},{transform:"scale(1,1)"}];
-    if(v==="friend") later(420,()=>{ anim($("hayBuddy"),[{transform:"translateY(0px)"},{transform:"translateY(-66px)"}],{duration:460,easing:EASE.back}); Snd.wheek(1.2); });
+    if(v==="friend") later(420,()=>{ anim($("hayBuddy"),[{transform:"translateY(0px)"},{transform:`translateY(-${FRIEND_RISE}px)`}],{duration:460,easing:EASE.back}); Snd.wheek(1.2); });
     if(v==="shades") later(560,()=>{ art.dataset.prop=v; later(300,Snd.ping); });
     if(v==="bird") later(420,()=>{ art.dataset.prop=v; later(600,()=>{ Snd.chirp(); anim(sq,nudge(1),{duration:260}); }); });
     if(v==="carrot"||v==="dandelion") for(let i=0;i<4;i++) later(600+i*240,()=>{ Snd.crunch(); anim(sq,nudge(.7),{duration:200}); });
@@ -3821,7 +3823,7 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
         buddyHop:poseOf("buddyHop"),buddySq:poseOf("buddySquash"),
         deck:alpha("pDeckFront"),post:alpha("pPost"),beam:alpha("pBeam"),brace:alpha("pBrace"),
         bow:alpha("bow"),rope:poseOf("rope").d,door:poseOf("tdL").a,
-        hay:poseOf("hayFrontSq"),friend:-poseOf("hayBuddy").f/66,landing:lastLanding,
+        hay:poseOf("hayFrontSq"),friend:-poseOf("hayBuddy").f/FRIEND_RISE,landing:lastLanding,
         treats:lastLanding==="veg"?Array.from($("strawFx").querySelectorAll("text"),matrix):[]
       };
       // Calm frames ignore time, so an unchanged pose would redraw the same picture on the GPU.

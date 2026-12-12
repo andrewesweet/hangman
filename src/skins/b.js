@@ -171,7 +171,7 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
     const eyes=r=>`<circle cx="-10" cy="-30" r="${r}" fill="#2a1520"/><circle cx="10" cy="-30" r="${r}" fill="#2a1520"/><circle cx="-8.7" cy="-31.4" r="1.25" fill="#fff"/><circle cx="11.3" cy="-31.4" r="1.25" fill="#fff"/>`;
     const line=`stroke="#7a2f48" stroke-width="1.8" fill="none" stroke-linecap="round"`;
     return `<g class="hz"><path d="M-21-26L0-64L21-26" stroke="#e14e87" stroke-width="3.4" fill="none" stroke-linejoin="round"/><circle cx="0" cy="-66" r="4" fill="none" stroke="#b93a6c" stroke-width="2.6"/></g>
-    <g transform="scale(${buddy?-1:1} 1)">
+    <g class="rump" transform="scale(${buddy?-1:1} 1)">
       <ellipse class="feet" cx="27" cy="-4" rx="5.4" ry="3.1" fill="#f2a9ba"/>
       <ellipse cx="16" cy="-21" rx="26" ry="20" fill="#fffdf8" stroke="#e5d6c8"/>
       <path d="M32-36.8Q37-23 33-5.9A26 20 0 0 0 32-36.8" fill="${P?"#35313c":ginger}"/>
@@ -197,7 +197,7 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
   }
 
   /* ============ scene: one continuous world moved with WAAPI, transform and opacity only ============ */
-  const HOME={x:168,y:212}, TRAP={x:332,y:188}, ROPE=40, HOIST=12, POP_Y=654;
+  const HOME={x:168,y:212}, TRAP={x:332,y:188}, ROPE=40, HOIST=12, POP_Y=654, FRIEND_RISE=84;
   const BUDDY={hide:44,peek:86,out:112}; /* translateX into, at and beyond the log mouth */
   const CAM_DOWN="translateY(-62.857%)", BG_DOWN="translateY(-36.667%)"; /* 440 of 700 world units; the sky follows at 0.35x */
   /* each piece's hidden pose: building animates from here to rest, dismantling animates back */
@@ -554,7 +554,7 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
   const BURIED=["hat","carrot","dandelion"]; /* props she pops up already holding or wearing */
   function flourish(v){
     const art=hero(), sq=$("pigSquash"), nudge=k=>[{transform:"scale(1,1)"},{transform:`scale(${1+.05*k},${1-.06*k})`},{transform:"scale(1,1)"}];
-    if(v==="friend") later(420,()=>{ anim($("hayBuddy"),[{transform:"translateY(0px)"},{transform:"translateY(-66px)"}],{duration:460,easing:EASE.back}); Snd.wheek(1.2); });
+    if(v==="friend") later(420,()=>{ anim($("hayBuddy"),[{transform:"translateY(0px)"},{transform:`translateY(-${FRIEND_RISE}px)`}],{duration:460,easing:EASE.back}); Snd.wheek(1.2); });
     if(v==="shades") later(560,()=>{ art.dataset.prop=v; later(300,Snd.ping); });
     if(v==="bird") later(420,()=>{ art.dataset.prop=v; later(600,()=>{ Snd.chirp(); anim(sq,nudge(1),{duration:260}); }); });
     if(v==="carrot"||v==="dandelion") for(let i=0;i<4;i++) later(600+i*240,()=>{ Snd.crunch(); anim(sq,nudge(.7),{duration:200}); });
@@ -920,7 +920,7 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
         buddyHop:poseOf("buddyHop"),buddySq:poseOf("buddySquash"),
         deck:alpha("pDeckFront"),post:alpha("pPost"),beam:alpha("pBeam"),brace:alpha("pBrace"),
         bow:alpha("bow"),rope:poseOf("rope").d,door:poseOf("tdL").a,
-        hay:poseOf("hayFrontSq"),friend:-poseOf("hayBuddy").f/66,landing:lastLanding,
+        hay:poseOf("hayFrontSq"),friend:-poseOf("hayBuddy").f/FRIEND_RISE,landing:lastLanding,
         treats:lastLanding==="veg"?Array.from($("strawFx").querySelectorAll("text"),matrix):[]
       };
       // Calm frames ignore time, so an unchanged pose would redraw the same picture on the GPU.
