@@ -30,6 +30,13 @@ Hangman.selftest.pure = function(t){
   t("count brackets", () => P.letterCount("BLUE (DA BA DEE)"), 11);
   t("count question mark", () => P.letterCount("WHERE IS THE LOVE?"), 14);
 
+  t("Piggy Paradise: sniff, stretch, groom and doze in turn", () =>
+    [3.5, 7, 11.5, 19.5].map(s => Object.values(pigIdle(s, false, false))),
+    [[1,0,0,0], [0,1,0,0], [0,0,1,0], [0,0,0,1]]);
+  t("Piggy Paradise: the buddy moves independently", () => pigIdle(2, true, false).stretch, 1);
+  t("Piggy Paradise: quiet poses with reduced motion", () =>
+    [3.5, 7, 11.5, 19.5].every(s => Object.values(pigIdle(s, false, true)).every(v => !v)));
+
   /* word data adapter */
   const fx = P.parseWords({version: 1, categories: [
     {id: "birds", name: "Birds", words: [
