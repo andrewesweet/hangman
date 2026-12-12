@@ -229,6 +229,13 @@ function pigPlacement(pos,hoist,sway,pan){
   return {walking,scale,x,y};
 }
 
+function pigBuddyPlacement({e,f},pan){
+  // Come forward past the flower ledges, then tuck behind the front row of hay.
+  const z=Math.min(108,8+(e-86)*.8,6+Math.max(0,440-f)*2);
+  const scale=(.76+.09*pan)*Math.min(1,Math.max(0,(e-47)/31));
+  return {x:80+(e-86)*.85+9*pan,y:-f,z,scale};
+}
+
 function pigDiorama(gl,backdrop){
   const {ball,box,shadow,group,render,dispose}=pigMeshes(gl);
   const {sin,cos,PI,abs,max,min}=Math;
@@ -373,7 +380,7 @@ function pigDiorama(gl,backdrop){
     for(const s of sides) ball(leaf,s*3,9,0,6,2.5,3,s*.46);
   }
   function landing(frame){
-    const {hay,friend,hero,buddy}=frame;
+    const {hay,hero}=frame;
     shadow(0,0,32,112,84);
     group(0,0,-18,()=>{
       ball(0xe6ae41,0,6,0,94,49,35);
@@ -382,9 +389,6 @@ function pigDiorama(gl,backdrop){
         ball(i%2?0xf4c859:0xffda6f,x,y,0,6,17,6,-x*.014);
       }
     },0,0,0,hay.a,hay.d,1);
-    if(friend>.01) group(-74,(friend-1)*76,6,()=>{
-      pig(buddy.kind,{mood:"joy"},true,pigIdle(0,true,true),0,frame.calm);
-    },0,.3,0,.85);
     group(0,0,66,()=>{
       ball(0xffcc56,0,3,0,99,27,34);
       for(let i=0;i<30;i++){
@@ -678,14 +682,12 @@ function pigDiorama(gl,backdrop){
       pig(hero.kind,hero,false,idle,look,calm,1-walking+pan);
     },-Math.atan2(hop.b,hop.a),lifting?0:-.13+.36*sin(walking*PI),0,
       scale*squash.a,scale*squash.d*frame.opacity,scale);
-    if(pan<.55){
-      const b=frame.buddyX, bx=80+(b-86)*.85, bz=8+(b-86)*.8, k=.76*min(1,max(0,(b-47)/31));
-      if(k>.02){
-        shadow(bx,0,bz,39,32);
-        group(bx,-frame.buddyHop.f,bz,()=>{
-          pig(buddy.kind,buddy,true,pigIdle(age,true,calm||!rest),look,calm);
-        },-Math.atan2(frame.buddyHop.b,frame.buddyHop.a),.33,0,k*frame.buddySq.a,k*frame.buddySq.d,k);
-      }
+    const b=pigBuddyPlacement(frame.buddyPos,pan);
+    if(b.scale>.02&&frame.buddyOpacity>.01&&b.y+440*pan<270){
+      if(!frame.buddyPos.f) shadow(b.x,0,b.z,39,32);
+      group(b.x,b.y-frame.buddyHop.f,b.z,()=>{
+        pig(buddy.kind,buddy,true,pigIdle(age,true,calm||!rest),look,calm);
+      },-Math.atan2(frame.buddyHop.b,frame.buddyHop.a),.33,0,b.scale*frame.buddySq.a,b.scale*frame.buddySq.d*frame.buddyOpacity,b.scale);
     }
   }
   let cached="";

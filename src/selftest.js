@@ -51,6 +51,13 @@ Hangman.selftest.pure = function(t){
       return [pig.x+camera.x,pig.y+camera.y];
     }), [[332,36],[308.75,27.5],[285.5,19],[262.25,10.5],[239,2]]);
 
+  t("Piggy Paradise: the friend clears the ledges and lands behind the straw", () =>
+    [[86,0,0],[196,0,0],[232,182.5,.5],[268,365,1],[318,528,1],[288,444,1]].map(([e,f,pan]) => {
+      const {x,y,z} = pigBuddyPlacement({e,f},pan);
+      const camera = pigCamera(pan);
+      return [Math.round(x+camera.x),Math.round(y+camera.y),Math.round(z)];
+    }), [[80,0,8],[174,0,96],[161,38,108],[148,75,108],[190,-88,6],[165,-4,6]]);
+
   /* word data adapter */
   const fx = P.parseWords({version: 1, categories: [
     {id: "birds", name: "Birds", words: [
