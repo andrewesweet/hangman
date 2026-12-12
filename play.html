@@ -1991,7 +1991,7 @@ input[type=range]{accent-color:var(--pink-500);width:130px;height:44px}
   <header class="top">
     <div class="logo">
       <svg viewBox="0 0 40 40" aria-hidden="true">
-        <path d="M4 13Q0 3 13 7M36 13Q40 3 27 7" fill="#48444e"/>
+        <path d="M4 13Q0 3 13 7" fill="#48444e"/><path d="M36 13Q40 3 27 7" fill="#f7b2bd"/>
         <ellipse cx="9" cy="12" rx="5.5" ry="4.5" fill="#f596a8"/><ellipse cx="31" cy="12" rx="5.5" ry="4.5" fill="#f596a8"/>
         <circle cx="20" cy="22" r="16" fill="#fffdf8" stroke="#e7d9cc"/>
         <path d="M4 20Q6 8 19 6Q17 9 18 14Q19 23 11 24Q6 24 4 20" fill="#62616a"/>
@@ -2420,7 +2420,7 @@ function pigDiorama(gl,backdrop){
         const ear=pepper?0xffb7c2:s<0?0x56332d:0xad622e;
         group(s*30,22,-1,()=>{
           ball(ear,0,0,0,14,12,7);
-          ball(pepper?0x48444e:0x57352e,0,8,1,10.5,4.8,5);
+          if(!pepper||s<0) ball(pepper?0x48444e:0x57352e,0,8,1,10.5,4.8,5);
           ball(0xee9ea8,0,-1,4,10.7,8.1,4.3);
           ball(0xffbabc,0,1,6,6,4,2.6);
         },s*(-.62-(calm?0:twitch*.32)-nap*.44));
@@ -3069,7 +3069,7 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
          <path d="M-30-27Q-22-21-21-16L-16-5H-30Z" fill="${ginger}"/>`;
     const ears=[-1,1].map(side=>`<g transform="translate(${side*19} -45) rotate(${side*28})">
       <ellipse rx="8" ry="6.5" fill="${P?"#f7b2bd":side<0?chocolate:"#ae622e"}"/>
-      <path d="M-8 0A8 6.5 0 0 1 8 0Q6-4 0-2Q-4-4-8 0" fill="${P?"#48444e":chocolate}"/>
+      <path d="M-8 0A8 6.5 0 0 1 8 0Q6-4 0-2Q-4-4-8 0" fill="${P?(side<0?"#48444e":"#f7b2bd"):chocolate}"/>
       <ellipse cy="1" rx="5.6" ry="4" fill="#f596a8"/></g>`).join("");
     const eyes=r=>`<circle cx="-10" cy="-30" r="${r}" fill="#2a1520"/><circle cx="10" cy="-30" r="${r}" fill="#2a1520"/><circle cx="-8.7" cy="-31.4" r="1.25" fill="#fff"/><circle cx="11.3" cy="-31.4" r="1.25" fill="#fff"/>`;
     const line=`stroke="#7a2f48" stroke-width="1.8" fill="none" stroke-linecap="round"`;

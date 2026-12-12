@@ -273,7 +273,7 @@ function pigDiorama(gl,backdrop){
         const ear=pepper?0xffb7c2:s<0?0x56332d:0xad622e;
         group(s*30,22,-1,()=>{
           ball(ear,0,0,0,14,12,7);
-          ball(pepper?0x48444e:0x57352e,0,8,1,10.5,4.8,5);
+          if(!pepper||s<0) ball(pepper?0x48444e:0x57352e,0,8,1,10.5,4.8,5);
           ball(0xee9ea8,0,-1,4,10.7,8.1,4.3);
           ball(0xffbabc,0,1,6,6,4,2.6);
         },s*(-.62-(calm?0:twitch*.32)-nap*.44));
