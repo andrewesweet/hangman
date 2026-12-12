@@ -31,18 +31,39 @@ function pigMeshes(gl){
     precision highp float;
     in vec3 point, local, n;
     flat in vec4 colour;
+    uniform bool clipFloor;
     out vec4 pixel;
     void main(){
+      if(clipFloor && point.y<0.) discard;
       vec3 N=normalize(n);
       vec3 base=colour.rgb;
       int finish=int(colour.a);
+      vec3 ginger=vec3(.84,.51,.23);
       if(finish==1 || finish==2){
-        // The blaze narrows between the eyes and widens again at the muzzle.
-        float side=finish==1 ? -local.x : local.x;
-        float marking=length((vec2(side,local.y)-vec2(.66,.61))*vec2(1.88,1.16));
-        vec3 fur=finish==1 ? vec3(.39,.42,.49) : vec3(.46,.26,.16);
-        base=mix(base,fur,1.-smoothstep(.98,1.02,marking+.028*sin(16.*local.y)));
-        if(finish==1) base=mix(base,vec3(1.),1.-smoothstep(.06,.16,abs(local.x)));
+        // In head coordinates -X is the pig's right, even when she turns.
+        float x=local.x, y=local.y;
+        float edge=.027*sin(23.*y+7.*x);
+        if(finish==1){
+          float mark=length((local.xy-vec2(-.58,.45))*vec2(2.04,1.4));
+          vec2 tuft=vec2(9.*x-4.*y,5.*y+2.*x);
+          tuft.x+=.42*sin(floor(tuft.y)*13.);
+          vec2 cell=floor(tuft);
+          float tint=fract(dot(cell,vec2(.63,.37))+.4*sin(cell.x*cell.y));
+          float fleck=1.-smoothstep(.18,.45,length(fract(tuft)-.5));
+          vec3 roan=vec3(.37,.37,.41)+fleck*(tint-.4)*.75;
+          base=mix(roan,base,smoothstep(.96,1.02,mark+edge));
+        }else{
+          float blaze=.07+.39*(1.-smoothstep(-.38,.58,y))+.5*edge;
+          float cheek=abs(x)-blaze-.36*(1.-smoothstep(-.32,-.12,y));
+          float crown=max(y-.48+.1*sin(6.*x),min(-x,y+.16+edge));
+          vec3 mark=mix(ginger,vec3(.4,.24,.19),smoothstep(-.02,.02,crown));
+          base=mix(base,mark,smoothstep(-.02,.02,max(cheek,y-.72+edge)));
+        }
+      }
+      if(finish==5 || finish==6){
+        float back=-local.z+.035*sin(9.*local.y+3.*local.x);
+        if(finish==5) base=mix(base,vec3(.2,.18,.22),smoothstep(.34,.39,back));
+        else base=mix(base,ginger,smoothstep(.18,.23,abs(back-.09)));
       }
       if(finish==3){
         float fade=smoothstep(-170.,160.,point.z);
@@ -163,7 +184,10 @@ function pigMeshes(gl){
   function shadow(x,y,z,w,d){
     ball(0x4e3041,x,y+.25,z,w,.2,d,0,0,0,4);
   }
-  function render(){
+  const clipFloor=gl.getUniformLocation(program,"clipFloor");
+  function render(landed=false){
+    // The cached yard has no depth buffer to hide the pig beneath the hay.
+    gl.uniform1i(clipFloor,landed);
     gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     for(const b of meshes){
@@ -192,11 +216,16 @@ function pigIdle(seconds,buddy,calm){
   return {sniff:pulse(2,3),stretch:pulse(6,2),groom:pulse(10,3),nap:seconds>14?pulse(16,7):0};
 }
 
+function pigCamera(pan){
+  return {x:-96*pan,y:440*pan};
+}
+
 function pigPlacement(pos,hoist,sway,pan){
   const walking=Math.min(1,Math.max(0,(pos.e-190)/120));
   const scale=1-.22*walking+.35*pan;
-  const x=pos.e+10*(1-walking)-96*pan+sway;
-  const y=212-pos.f-hoist+440*pan;
+  const x=pos.e+10*(1-walking)+sway;
+  // The taller 3D ears and harness need to sink below the front row of straw.
+  const y=212-pos.f-hoist-.5*Math.max(0,pos.f-654);
   return {walking,scale,x,y};
 }
 
@@ -212,8 +241,8 @@ function pigDiorama(gl,backdrop){
   function smile(col,x,y,z,width,curve,r){
     for(const s of sides) ball(col,x+s*width*.46,y+curve*.5,z,width*.61,r,r,s*Math.atan2(curve,width));
   }
-  function pig(kind,art,buddy,idle,look,calm){
-    const pepper=kind==="pepper", coat=pepper?0xf8f2e9:0xfffdf6;
+  function pig(kind,art,buddy,idle,look,calm,side=-1){
+    const pepper=kind==="pepper", coat=0xfffdf6;
     const joy=art.mood==="joy", worry=art.mood==="worried", gulp=art.mood==="scared";
     const anxious=gulp||worry, {sniff,stretch,groom,nap}=idle;
     const time=t+(buddy?2.7:0), twitch=sin(time*22)*max(0,cos(time*2.3))**14;
@@ -222,11 +251,9 @@ function pigDiorama(gl,backdrop){
     const mouth=joy||groom>.45, asleep=nap>.48;
     const wiggle=calm?0:sin(18*time)*(.55+sniff);
     const feet=art.dangle?2+sin(t*7)*2:0;
-    ball(coat,0,33,-9,45,31+breathe,48);
+    ball(coat,side*17,33,-18,42,32+breathe,56,0,-side*.69,0,pepper?5:6);
     for(const s of sides){
-      const flank=pepper?0xc0c5ce:s<0?0x37282c:0xcc8844;
-      ball(flank,s*32,26,-12,14,21,32,s*.22);
-      ball(0xf7a5ac,s*28,5-feet,5,9,5,10);
+      ball(0xf7a5ac,s*25+side*14,5-feet,-5,9,5,10);
       const raise=groom*(19+4*sin(14*time));
       ball(coat,s*(15-groom*3),14+raise,26+groom*25,9,13,10,s*.18);
       for(let i=-1;i<=1;i++) ball(0xffb3b8,s*(15-groom*3)+i*3.2,5+raise-feet,32+groom*24,3.4,4,5);
@@ -243,16 +270,17 @@ function pigDiorama(gl,backdrop){
     const turn=calm?0:.13*sin(time*1.6)+sniff*.34+look*.33;
     group(0,44+breathe-6*nap-5*sniff+4*stretch,12+sniff*6,()=>{
       for(const s of sides){
-        const ear=pepper?(s<0?0x646977:0x9da4b1):(s<0?0x36282b:0x704026);
+        const ear=pepper?0xffb7c2:s<0?0x56332d:0xad622e;
         group(s*30,22,-1,()=>{
           ball(ear,0,0,0,14,12,7);
-          ball(0xee9ea8,0,-1,4,9.6,7.7,4.3);
+          ball(pepper?0x48444e:0x57352e,0,8,1,10.5,4.8,5);
+          ball(0xee9ea8,0,-1,4,10.7,8.1,4.3);
           ball(0xffbabc,0,1,6,6,4,2.6);
         },s*(-.62-(calm?0:twitch*.32)-nap*.44));
       }
       ball(coat,0,0,0,42,35,35,0,0,0,pepper?1:2);
       for(const s of sides){
-        ball(coat,s*3,32,5,3.9,6.8,4,-s*.7);
+        ball(pepper?coat:0x674033,s*3,32,5,3.9,6.8,4,-s*.7);
         ball(0xff9fb0,s*25,-9,26,7,3.8,2.4,s*.12,s*.62);
         for(let i=0;i<2;i++) ball(0xaa7c75,s*30,-14-i*4,25,9,.78,.8,s*(.05-i*.27));
         group(s*17,2,31.4,()=>{
@@ -346,18 +374,18 @@ function pigDiorama(gl,backdrop){
   }
   function landing(frame){
     const {hay,friend,hero,buddy}=frame;
-    shadow(232,0,32,112,84);
-    group(236,0,-18,()=>{
+    shadow(0,0,32,112,84);
+    group(0,0,-18,()=>{
       ball(0xe6ae41,0,6,0,94,49,35);
       for(let i=0;i<17;i++){
         const x=i*10-80,y=42-.004*x*x;
         ball(i%2?0xf4c859:0xffda6f,x,y,0,6,17,6,-x*.014);
       }
     },0,0,0,hay.a,hay.d,1);
-    if(friend>.01) group(165,(friend-1)*76,6,()=>{
+    if(friend>.01) group(-74,(friend-1)*76,6,()=>{
       pig(buddy.kind,{mood:"joy"},true,pigIdle(0,true,true),0,frame.calm);
     },0,.3,0,.85);
-    group(232,0,66,()=>{
+    group(0,0,66,()=>{
       ball(0xffcc56,0,3,0,99,27,34);
       for(let i=0;i<30;i++){
         const x=6*i-87,y=25-.0022*x*x;
@@ -367,11 +395,11 @@ function pigDiorama(gl,backdrop){
       for(const s of sides) for(let i=0;i<4;i++) ball(0xfac140,s*(92+i*4),5,16+i*4,15,2,2,.5*i);
     },0,0,0,hay.a,hay.d,1);
     frame.treats.forEach((pose,i)=>{
-      group(235+pose.e*1.48,49-pose.f,105,()=>veg(i),-Math.atan2(pose.b,pose.a));
+      group(pose.e*1.48,49-pose.f,105,()=>veg(i),-Math.atan2(pose.b,pose.a));
     });
     if(hero.hay&&frame.landing==="heart"){
-      heart(pink,283,95+3*sin(t*4),61,16);
-      heart(coral,305,79+2*cos(t*4),61,9);
+      heart(pink,44,95+3*sin(t*4),61,16);
+      heart(coral,66,79+2*cos(t*4),61,9);
     }
   }
 
@@ -451,10 +479,10 @@ function pigDiorama(gl,backdrop){
     },0,0,0,r);
   }
   function sky(pan){
-    group(0,pan*13,0,()=>{
+    group(-16*pan,87*pan,0,()=>{
       cloud(42,52,1.13);
       cloud(383,57,.86);
-      group(222,212-41-.27*780,-780,()=>{
+      group(234,212-41-.27*780,-780,()=>{
         for(let i=0;i<12;i++){
           const a=i*PI/6;
           ball(0xffcf54,sin(a)*29,cos(a)*29,0,2,4.5,2,-a);
@@ -466,10 +494,20 @@ function pigDiorama(gl,backdrop){
         }
         smile(0x9a512f,0,-5,22,4,2,1.15);
       },0,0,-.26);
+    });
+    group(-32*pan,119*pan,0,()=>{
       for(let i=0;i<5;i++){
         const z=-610+i*48;
         ball([0xc7d9b6,0xb5dcae,0xa9daa1,0x96d2ad,0x89cd9b][i],
           [51,285,183,399,-13][i],212-156+.27*z,z,151,[65,75,53,68,51][i],86);
+      }
+      ball(0xabdbab,403,-184,-388,320,141,62);
+      ball(0x95d4aa,258,-262,-359,325,153,55);
+      ball(0x80c6a1,525,-326,-333,300,160,45);
+      for(const [x,y,r] of [[303,-103,11],[320,-106,8],[380,-84,17],[405,-81,11],[437,-80,9]]){
+        box(0x96af80,x,y,-312,1.6,r,1.6);
+        ball(0x71b992,x,y+r,-312,r,r*1.35,r);
+        ball(0x91cc99,x-3,y+r*1.5,-308,r*.77);
       }
     });
   }
@@ -484,34 +522,47 @@ function pigDiorama(gl,backdrop){
       ball(ink,0,0,0,1.5,5,1.5);
     },.38*cos(a),.4*sin(a));
   }
-  function garden(lower){
-    box(0xb4dc8c,200,-17,-176,300,17,123,0,0,0,3);
-    box(0xb4dc8c,lower?200:94,-17,65,lower?300:195,17,129,0,0,0,3);
-    for(let i=0;i<2;i++) box(0xf2c58a,200,9+i*12,-193,240,3,3);
-    for(let i=0;i<18;i++){
-      const x=i*24+1;
+  function fence(start,n){
+    for(let i=0;i<2;i++) box(0xf2c58a,start+12*(n-1),9+i*12,-193,12*n,3,3);
+    for(let i=0;i<n;i++){
+      const x=start+i*24;
       box(cream,x,14,-187,5.8,15,4);
       ball(cream,x,28,-187,5.8,6.2,4);
       ball(i%2?0x77c882:0x97d975,x,4,-167,20,10+7*(i%3),23);
     }
-    hutch(lower?110:293,-214,.78);
-    tree(32,-206,.96,lower);
-    tree(397,-173,.92,!lower);
-    for(let i=0;i<47;i++){
-      const x=(i*97)%400,z=(i*71)%318-145;
-      if(x>273&&z>-70&&!lower) continue;
+  }
+  function meadow(){
+    box(0xb4dc8c,83,-9,-122,201,9,167,0,0,0,3);
+    fence(1,12);
+    hutch(161,-214,.78);
+    tree(32,-206,.96,false);
+    for(let i=0;i<30;i++){
+      const x=(i*97)%270,z=(i*71)%218-145;
       ball(i%2?0x91d374:0xc7e982,x,.4,z,3+i%5,.6,3);
     }
-    for(let i=0;i<19;i++){
-      const x=(i*71)%396,z=-90+22*sin(i*12.9);
-      plant(x,z,3.2+i%3,i);
+    for(let i=0;i<13;i++) plant((i*71)%270,-90+22*sin(i*12.9),3.2+i%3,i);
+    for(const [i,x] of [6,25,118,215,263].entries()) plant(x,34+4*cos(i*11),4+i%3,i+3);
+    mushroom(38,34,8); mushroom(50,38,6);
+    shadow(242,0,-65,35,24);
+    ball(0xb47553,242,1,-65,31,3,16);
+    for(let i=-1;i<=1;i++){
+      const x=242+17*i,z=-65-7*(i%2);
+      ball(0xf98b34,x,3,z,7,8,7);
+      for(const s of [-1,0,1]) ball(leaf,x+s*4,14,z,2,7,3,-s*.6);
     }
-    for(const [i,x] of [6,25,49,98,126,213,251,275,367,392].entries()){
-      if(x>276&&!lower) break;
-      plant(x,117+38*cos(i*11),5.5+i%3,i+3);
+    log();
+  }
+  function yard(){
+    box(0xb4dc8c,304,-17,-42,260,17,246,0,0,0,3);
+    fence(256,11);
+    tree(474,-161,.94,true);
+    for(let i=0;i<32;i++){
+      const x=110+(i*97)%400,z=(i*71)%270-92;
+      ball(i%2?0x91d374:0xc7e982,x,.4,z,3+i%5,.6,3);
     }
-    mushroom(59,117,10); mushroom(73,142,7);
-    mushroom(254,88,7);
+    for(let i=0;i<11;i++) plant(254+i*22,-92+19*sin(i*12.9),4+i%3,i);
+    for(const [i,x] of [105,139,172,226,433,461,487].entries()) plant(x,135+28*cos(i*11),6+i%3,i);
+    mushroom(192,94,14); mushroom(211,111,9);
   }
   function log(){
     shadow(36,0,-19,61,57);
@@ -539,11 +590,14 @@ function pigDiorama(gl,backdrop){
         box(honey,x,h*2-2,0,7,2,24);
       }
       for(const x of [268,377]){
-        box(wood,x,10,0,6,10,18);
+        if(x===268) box(wood,x,10,0,6,10,18);
         box(honey,x,20,0,x===268?14:7,4,28);
         ball(0x88553f,x,20,28,2);
       }
-      box(wood,323,19,-27,54,4,3);
+      box(wood,325,18,-70,59,5,5);
+      box(wood,378,19,-24,5,4,48);
+      box(wood,321,-19,-70,62,5,5,.64);
+      ball(gold,371,18,-65,2.5);
       for(const s of sides){
         group(332+s*44,20,0,()=>{
           box(0xd28d4e,-s*22,0,0,22,4,26);
@@ -581,32 +635,35 @@ function pigDiorama(gl,backdrop){
       },0,0,0,bow);
     },sway/98);
   }
-  function carrots(){
-    shadow(333,0,55,58,33);
-    ball(0xb47553,333,1,55,48,5,28);
-    for(let i=-1;i<=1;i++){
-      const x=333+25*i,z=52-13*(i%2);
-      ball(0xf98b34,x,4,z,10,11,10);
-      for(const s of [-1,0,1]) ball(leaf,x+s*5,19,z,3.5,10,4,-s*.6);
+  function vines(x,y,z,n){
+    for(let i=0;i<n;i++){
+      const u=x+4*sin(i*.9), v=y-i*10;
+      ball(0x478b67,u,v,z,2,8,2,.32*cos(i*.9));
+      const s=i%2?1:-1;
+      ball(i%3?0x66bc72:0x8ad375,u+s*5,v,z+2,5,10,3,s*.86);
+      if(i%4===1) flower(u-s*4,v,z+6,flowers[i%5],6);
     }
   }
-  function cliff(pan){
-    group(-96*pan,440*pan+max(0,pan-.62)*290,0,()=>{
-      box(0xe0a68c,47,-134,35,239,126,145);
-      for(let i=0;i<4;i++){
-        const y=-57-51*i;
-        box(0xf3b79c,22,y,179,245,24,5);
-        for(let j=0;j<5;j++){
-          const x=(i*37+j*61)%269;
-          ball(0xe9a889,x,y+7*sin(x),184,12,5,3);
-        }
+  function cliff(){
+    box(0xd69783,42,-224,-116,189,220,144);
+    for(let i=0;i<7;i++){
+      const y=-39-62*i, edge=278-i*8;
+      box(i%2?0xeab099:0xf1bb9f,edge-201,y,-124,201,32,161);
+      for(let j=0;j<5;j++){
+        const x=(i*37+j*61)%edge;
+        ball(i%2?0xd99d88:0xe4a38b,x,y+16*sin(x),37,7+j*2,4+j,3,.15*cos(x));
       }
-      for(let i=0;i<18;i++){
-        const x=14*i;
-        ball(leaf,x,-20,186,15,17+13*sin(i),8);
-        if(i%3===0) flower(x,-26,194,flowers[i%5],7);
-      }
-    });
+    }
+    for(let i=0;i<19;i++) ball(i%2?0x7dcb78:0x8fd37c,i*15,-9,41,14,10+4*sin(i),8);
+    vines(37,-16,48,5);
+    vines(149,-16,48,9);
+    vines(254,-16,48,6);
+    for(const [x,y] of [[216,-156],[119,-281],[201,-366]]){
+      ball(0xd89677,x,y-9,41,38,16,21);
+      ball(0x84cc76,x,y,41,40,9,24);
+      group(x,y+6,44,()=>{ mushroom(-11,0,10); plant(10,6,7,1); });
+      vines(x-5,y-3,63,5);
+    }
   }
 
   function actors(frame){
@@ -616,16 +673,16 @@ function pigDiorama(gl,backdrop){
     const rest=frame.settled&&hero.mood==="happy"&&!walking;
     const idle=pigIdle(age,false,calm||!rest);
     const look=calm?0:max(0,1-age)*frame.look;
-    if(pos.f<230) shadow(x,212-pos.f,12,50*scale,41*scale);
-    if(frame.opacity>.01&&y>-99) group(x,y-hop.f,0,()=>{
-      pig(hero.kind,hero,false,idle,look,calm);
+    if(pos.f<230&&frame.door>.9) shadow(x,212-pos.f,12,50*scale,41*scale);
+    if(frame.opacity>.01) group(x,y-hop.f,0,()=>{
+      pig(hero.kind,hero,false,idle,look,calm,1-walking+pan);
     },-Math.atan2(hop.b,hop.a),lifting?0:-.13+.36*sin(walking*PI),0,
       scale*squash.a,scale*squash.d*frame.opacity,scale);
     if(pan<.55){
       const b=frame.buddyX, bx=80+(b-86)*.85, bz=8+(b-86)*.8, k=.76*min(1,max(0,(b-47)/31));
       if(k>.02){
-        shadow(bx,440*pan,bz,39,32);
-        group(bx,440*pan-frame.buddyHop.f,bz,()=>{
+        shadow(bx,0,bz,39,32);
+        group(bx,-frame.buddyHop.f,bz,()=>{
           pig(buddy.kind,buddy,true,pigIdle(age,true,calm||!rest),look,calm);
         },-Math.atan2(frame.buddyHop.b,frame.buddyHop.a),.33,0,k*frame.buddySq.a,k*frame.buddySq.d,k);
       }
@@ -636,24 +693,21 @@ function pigDiorama(gl,backdrop){
     t=frame.calm?0:frame.time;
     if(prop!==frame.hero.prop){ prop=frame.hero.prop; propTime=frame.calm?-1:t; }
     const {pan}=frame;
+    const camera=pigCamera(pan);
+    const world=draw=>group(camera.x,camera.y,0,draw);
+    // Only cull a level once its furthest prop is outside the view.
+    const above=camera.y<270, below=camera.y>180;
     const stable=pan===0||pan===1;
     const key=[gl.canvas.width,gl.canvas.height,pan].join();
     // Keep depth-tested scenery on its own layer while the camera is at rest.
     // During a pan it rejoins the actors so the cliff and hay occlude correctly.
     if(!stable||cached!==key){
       sky(pan);
-      if(pan>.005) cliff(pan);
-      if(pan<.61) group(0,440*pan,0,()=>{
-        garden(false);
-        log();
-        if(!pan){
-          box(0xb4dc8c,351,-17,65,72,17,129,0,0,0,3);
-          plant(378,120,8,4);
-          plant(358,134,6,2);
-          plant(312,151,7,0);
-        }
+      world(()=>{
+        cliff();
+        if(above) meadow();
+        if(below) group(0,-440,0,yard);
       });
-      if(pan>.62) group(0,440*(pan-1),0,()=>garden(true));
       if(stable){
         render();
         backdrop.canvas.width=gl.canvas.width;
@@ -665,22 +719,23 @@ function pigDiorama(gl,backdrop){
         cached="";
       }
     }
-    group(0,pan*13,0,()=>{
+    group(-16*pan,87*pan,0,()=>{
       cloud(142+sin(t*.15)*16,43,.73);
-      cloud(276+sin(t*.12)*10,50,.48);
+      cloud(294+sin(t*.12)*10,50,.48);
     });
-    if(pan<.61) group(0,440*pan,0,()=>{
-      if(!frame.deck) carrots();
-      if(frame.door<1) ball(0x623d43,332,1,0,43*(1-frame.door),2,27);
-      platform(frame);
+    world(()=>{
+      if(above){
+        platform(frame);
+        butterfly(136,100,-58,0xf567a4,0);
+        butterfly(228,75,-82,0xff9d42,3.5);
+      }
+      if(below) group(335,-440,0,()=>{
+        landing(frame);
+        butterfly(87,89,-82,0xff9d42,3.5);
+      });
+      actors(frame);
     });
-    if(pan>.62) group(0,440*(pan-1),0,()=>landing(frame));
-    if(stable){
-      butterfly(136,100,-58,0xf567a4,0);
-      butterfly(pan?323:228,75,-82,0xff9d42,3.5);
-    }
-    actors(frame);
-    render();
+    render(pan===1);
   }
   return {draw,dispose};
 }

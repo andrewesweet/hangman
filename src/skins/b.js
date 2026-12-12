@@ -105,7 +105,7 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
     gulp(){ sweep(300,150,0.12,0,"sine",0.06); sweep(260,420,0.1,0.14,"sine",0.04); },
     clack(){ tone(140,0.08,0,"square",0.025); tone(110,0.1,0.06,"triangle",0.05); },
     ping(){ tone(1760,0.3,0,"sine",0.035); tone(2637,0.25,0.02,"sine",0.018); },
-    whoosh(){ sweep(900,160,0.85,0,"sine",0.022); },
+    whoosh(ms){ sweep(900,160,ms/1000,0,"sine",0.022); },
     flump(){ tone(110,0.22,0,"triangle",0.09); tone(70,0.28,0.02,"sine",0.08); },
     chirp(){ sweep(2300,3300,0.07,0,"sine",0.025); sweep(2500,3500,0.07,0.11,"sine",0.025); },
     sneeze(){ sweep(500,1100,0.22,0,"sine",0.02); sweep(1700,260,0.16,0.26,"triangle",0.03); },
@@ -154,23 +154,31 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
   const EASE={out:"cubic-bezier(0.23,1,0.32,1)",inOut:"cubic-bezier(0.77,0,0.175,1)",back:"cubic-bezier(0.34,1.56,0.64,1)",
     fall:"cubic-bezier(0.55,0.085,0.68,0.53)",up:"cubic-bezier(0.33,1,0.68,1)",down:"cubic-bezier(0.32,0,0.67,0)"};
 
-  /* --- cartoon guinea pigs, front view, feet at (0,0): Pepper (white and grey) & Pixie (white, chocolate, black, tan) --- */
-  function pigArt(kind){
-    const P=kind==="pepper";
-    const body=P?"#f1ebe0":"#fffdf8", earL=P?"#6c7380":"#2b2624", earR=P?"#9aa0aa":"#6b4226";
+  /* Both dark eye patches are on the pig's right (our left). Only the rump changes side. */
+  function pigArt(kind,buddy){
+    const P=kind==="pepper", ginger="#d98942", chocolate="#674033";
     const marks=P
-      ? `<ellipse cx="-24" cy="-11" rx="12" ry="15" fill="#cdd0d6"/><ellipse cx="24" cy="-11" rx="12" ry="15" fill="#cdd0d6"/>
-         <path d="M-29-27C-30-44-16-52-1-51C1-44-1-36-3-29C-6-21-15-19-21-21C-26-22-29-24-29-27z" fill="#646b78"/>
-         <ellipse cx="0" cy="-35" rx="4.2" ry="15" fill="#fff"/><ellipse cx="0" cy="-11" rx="14" ry="8" fill="#fff" opacity=".65"/>`
-      : `<path d="M1-51C14-52 29-44 29-31C29-23 21-19 13-21C6-23 3-30 3-37z" fill="#6b4226"/>
-         <ellipse cx="-23" cy="-12" rx="13" ry="14" fill="#2b2624"/><ellipse cx="22" cy="-8" rx="10" ry="9" fill="#c98a4b"/>`;
+      ? `<path d="M-29-34Q-23-51-2-51L-4-47L-3-48Q-2-44-4-37L-3-38Q-3-29-8-26L-7-25Q-18-19-23-26L-23-24Q-28-28-29-34" fill="#62616a"/>
+         <path d="M-23-33l2-4m3 9 1-2m1-9 2-4m3 6 1-2m3-4 1-3m-1 13 1-2m-8 10 1-1" stroke="#bfc1c6" stroke-width="1.6" stroke-linecap="round"/>
+         <path d="M-19-34l2-4m0 6 1-2m7-7 1-3m-6 8 1-2" stroke="#39353f" stroke-width="2" stroke-linecap="round"/>`
+      : `<path d="M0-51H30V-10Q17-10 16-19Q14-25 7-26L4-36Z" fill="${ginger}"/>
+         <path d="M-30-51H24V-42Q17-35 9-36L8-35L3-42Q2-38 1-39L0-41Q-2-40-4-32Q-6-24-18-25L-17-24Q-26-24-30-33Z" fill="${chocolate}"/>
+         <path d="M-30-27Q-22-21-21-16L-16-5H-30Z" fill="${ginger}"/>`;
+    const ears=[-1,1].map(side=>`<g transform="translate(${side*19} -45) rotate(${side*28})">
+      <ellipse rx="8" ry="6.5" fill="${P?"#f7b2bd":side<0?chocolate:"#ae622e"}"/>
+      <path d="M-8 0A8 6.5 0 0 1 8 0Q6-4 0-2Q-4-4-8 0" fill="${P?"#48444e":chocolate}"/>
+      <ellipse cy="1" rx="5.6" ry="4" fill="#f596a8"/></g>`).join("");
     const eyes=r=>`<circle cx="-10" cy="-30" r="${r}" fill="#2a1520"/><circle cx="10" cy="-30" r="${r}" fill="#2a1520"/><circle cx="-8.7" cy="-31.4" r="1.25" fill="#fff"/><circle cx="11.3" cy="-31.4" r="1.25" fill="#fff"/>`;
     const line=`stroke="#7a2f48" stroke-width="1.8" fill="none" stroke-linecap="round"`;
     return `<g class="hz"><path d="M-21-26L0-64L21-26" stroke="#e14e87" stroke-width="3.4" fill="none" stroke-linejoin="round"/><circle cx="0" cy="-66" r="4" fill="none" stroke="#b93a6c" stroke-width="2.6"/></g>
-    <ellipse cx="-19" cy="-45" rx="8" ry="6.5" fill="${earL}" transform="rotate(-28 -19 -45)"/><ellipse cx="19" cy="-45" rx="8" ry="6.5" fill="${earR}" transform="rotate(28 19 -45)"/>
-    <ellipse cx="-19" cy="-44" rx="4.5" ry="3.4" fill="#f4b3c3" transform="rotate(-28 -19 -44)"/><ellipse cx="19" cy="-44" rx="4.5" ry="3.4" fill="#f4b3c3" transform="rotate(28 19 -44)"/>
+    <g class="rump" transform="scale(${buddy?-1:1} 1)">
+      <ellipse class="feet" cx="27" cy="-4" rx="5.4" ry="3.1" fill="#f2a9ba"/>
+      <ellipse cx="16" cy="-21" rx="26" ry="20" fill="#fffdf8" stroke="#e5d6c8"/>
+      <path d="M32-36.8Q37-23 33-5.9A26 20 0 0 0 32-36.8" fill="${P?"#35313c":ginger}"/>
+    </g>
+    ${ears}
     <g class="feet" fill="#f2a9ba"><ellipse cx="-15" cy="-2" rx="5.5" ry="3.2"/><ellipse cx="-5" cy="-1" rx="4.5" ry="3"/><ellipse cx="5" cy="-1" rx="4.5" ry="3"/><ellipse cx="15" cy="-2" rx="5.5" ry="3.2"/></g>
-    <ellipse cx="0" cy="-25" rx="29" ry="25" fill="${body}"/>
+    <ellipse cx="0" cy="-25" rx="29" ry="25" fill="#fffdf8"/>
     <g clip-path="url(#pigClip)">${marks}<g class="hz"><rect x="-30" y="-12" width="60" height="8" fill="#f27ba8"/><rect x="-30" y="-12" width="60" height="2" fill="#fff" opacity=".5"/></g></g>
     <ellipse cx="0" cy="-25" rx="29" ry="25" fill="none" stroke="#e5d6c8" stroke-width="1.2"/>
     <ellipse cx="-18" cy="-21" rx="4.6" ry="3" fill="#f7a8bf" opacity=".75"/><ellipse cx="18" cy="-21" rx="4.6" ry="3" fill="#f7a8bf" opacity=".75"/>
@@ -189,7 +197,7 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
   }
 
   /* ============ scene: one continuous world moved with WAAPI, transform and opacity only ============ */
-  const HOME={x:168,y:212}, TRAP={x:332,y:188}, ROPE=40, HOIST=12, POP_Y=654;
+  const HOME={x:168,y:212}, TRAP={x:332,y:188}, ROPE=40, HOIST=12, POP_Y=654, FRIEND_RISE=84;
   const BUDDY={hide:44,peek:86,out:112}; /* translateX into, at and beyond the log mouth */
   const CAM_DOWN="translateY(-62.857%)", BG_DOWN="translateY(-36.667%)"; /* 440 of 700 world units; the sky follows at 0.35x */
   /* each piece's hidden pose: building animates from here to rest, dismantling animates back */
@@ -208,7 +216,7 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
   function applyCast(c){
     cast=c;
     for(const [id,kind] of [["heroArt",c.hero],["buddyArt",c.buddy],["hayBuddyArt",c.buddy]]){
-      const el=$(id); if(el.dataset.kind!==kind){ el.innerHTML=pigArt(kind); el.dataset.kind=kind; }
+      const el=$(id); if(el.dataset.kind!==kind){ el.innerHTML=pigArt(kind,id!=="heroArt"); el.dataset.kind=kind; }
     }
     $("stage").setAttribute("aria-label","Guinea pig scene: "+NAMES[c.hero]+" in the middle, "+NAMES[c.buddy]+" peeking from her log");
   }
@@ -298,10 +306,10 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
   const SVGNS="http://www.w3.org/2000/svg";
   function svgEl(tag,attrs,parent){ const e=document.createElementNS(SVGNS,tag); for(const k in attrs) e.setAttribute(k,attrs[k]); parent.appendChild(e); return e; }
   function spark(el,frames,o){ const a=el.animate(frames,Object.assign({fill:"forwards"},o)); a.finished.then(()=>el.remove(),()=>{}); }
-  function dust(x,y){
+  function dust(x,y,parent=$("dust")){
     if(reduced()) return;
     for(const dx of [-14,0,14]){
-      const c=svgEl("circle",{cx:x+dx,cy:y,r:5,fill:"#fff"},$("dust"));
+      const c=svgEl("circle",{cx:x+dx,cy:y,r:5,fill:"#fff",style:"transform-origin:center;transform-box:fill-box"},parent);
       spark(c,[{transform:"translate(0px,0px) scale(0.5)",opacity:.8},{transform:`translate(${dx*.8}px,-6px) scale(1.5)`,opacity:0}],{duration:460,easing:EASE.out});
     }
   }
@@ -511,11 +519,11 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
       pos.style.transform=pt(TRAP.x,TRAP.y-HOIST); $("pigHoist").style.transform="translateY(0px)";
       $("hayBack").style.opacity="1"; $("hayFront").style.opacity="1"; /* still well below the window */
       anim($("pigShadow"),[{opacity:0}],{duration:120});
-      SC.down=true; Snd.whoosh();
-      const F={duration:900,easing:EASE.fall};
+      const F={duration:1300,easing:EASE.fall};
+      SC.down=true; Snd.whoosh(F.duration);
       const fall=anim(pos,[{transform:pt(TRAP.x,TRAP.y-HOIST)},{transform:pt(335,650)}],F);
-      anim(sq,[{transform:"scale(1,1)"},{transform:"scale(0.88,1.16)"}],{duration:900,easing:EASE.out});
-      anim(hop,[{transform:hopT(0,0)},{transform:hopT(0,-18)}],{duration:900,easing:"ease-in-out"});
+      anim(sq,[{transform:"scale(1,1)"},{transform:"scale(0.88,1.16)"}],{duration:F.duration,easing:EASE.out});
+      anim(hop,[{transform:hopT(0,0)},{transform:hopT(0,-18)}],{duration:F.duration,easing:"ease-in-out"});
       anim($("world"),[{transform:"translateY(0%)"},{transform:CAM_DOWN}],F);
       anim($("bg"),[{transform:"translateY(0%)"},{transform:BG_DOWN}],F);
       await done(fall);
@@ -529,7 +537,7 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
       anim(hop,[{transform:hopT(0,-18)},{transform:hopT(0,0)}],{duration:bounce?520:200,easing:EASE.out});
       const squash=k=>[{transform:"scale(1,1)"},{transform:`scale(${1+.12*k},${1-.2*k})`,offset:.25},{transform:`scale(${1-.03*k},${1+.05*k})`,offset:.6},{transform:"scale(1,1)"}];
       anim($("hayBackSq"),squash(1),{duration:620,easing:EASE.out}); anim($("hayFrontSq"),squash(1),{duration:620,easing:EASE.out});
-      straws(335,634,14); dust(335,640);
+      straws(335,634,14); dust(335,640,$("strawFx"));
       anim($("cam"),[0,3,-2,1,0].map(y=>({transform:`translate(0px,${y}px)`})),{duration:280});
       if(bounce) later(680,()=>{ anim($("hayBackSq"),squash(.5),{duration:480,easing:EASE.out}); anim($("hayFrontSq"),squash(.5),{duration:480,easing:EASE.out}); straws(335,634,6); Snd.flump(); });
       await wait(bounce?1000:780);
@@ -546,7 +554,7 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
   const BURIED=["hat","carrot","dandelion"]; /* props she pops up already holding or wearing */
   function flourish(v){
     const art=hero(), sq=$("pigSquash"), nudge=k=>[{transform:"scale(1,1)"},{transform:`scale(${1+.05*k},${1-.06*k})`},{transform:"scale(1,1)"}];
-    if(v==="friend") later(420,()=>{ anim($("hayBuddy"),[{transform:"translateY(0px)"},{transform:"translateY(-66px)"}],{duration:460,easing:EASE.back}); Snd.wheek(1.2); });
+    if(v==="friend") later(420,()=>{ anim($("hayBuddy"),[{transform:"translateY(0px)"},{transform:`translateY(-${FRIEND_RISE}px)`}],{duration:460,easing:EASE.back}); Snd.wheek(1.2); });
     if(v==="shades") later(560,()=>{ art.dataset.prop=v; later(300,Snd.ping); });
     if(v==="bird") later(420,()=>{ art.dataset.prop=v; later(600,()=>{ Snd.chirp(); anim(sq,nudge(1),{duration:260}); }); });
     if(v==="carrot"||v==="dandelion") for(let i=0;i<4;i++) later(600+i*240,()=>{ Snd.crunch(); anim(sq,nudge(.7),{duration:200}); });
@@ -912,7 +920,7 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
         buddyHop:poseOf("buddyHop"),buddySq:poseOf("buddySquash"),
         deck:alpha("pDeckFront"),post:alpha("pPost"),beam:alpha("pBeam"),brace:alpha("pBrace"),
         bow:alpha("bow"),rope:poseOf("rope").d,door:poseOf("tdL").a,
-        hay:poseOf("hayFrontSq"),friend:-poseOf("hayBuddy").f/66,landing:lastLanding,
+        hay:poseOf("hayFrontSq"),friend:-poseOf("hayBuddy").f/FRIEND_RISE,landing:lastLanding,
         treats:lastLanding==="veg"?Array.from($("strawFx").querySelectorAll("text"),matrix):[]
       };
       // Calm frames ignore time, so an unchanged pose would redraw the same picture on the GPU.

@@ -200,6 +200,8 @@ input[type=range]{accent-color:var(--pink-500);width:130px;height:44px}
 .pig .p-carrot,.pig .p-dandelion{transform:translateY(6px)}
 .pig .p-bird{transform:translate(64px,-56px) rotate(16deg);transition:opacity 160ms ease,transform 680ms var(--ease-out)}
 .pig[data-prop="hat"] .p-hat,.pig[data-prop="shades"] .p-shades,.pig[data-prop="carrot"] .p-carrot,.pig[data-prop="dandelion"] .p-dandelion,.pig[data-prop="bird"] .p-bird{opacity:1;transform:none}
+#heroArt .rump{transition:transform 240ms var(--ease-out)}
+#heroArt[data-harness="on"] .rump{transform:translateX(-15px)}
 .pig[data-dangle="on"] .feet{animation:dangle 900ms ease-in-out infinite alternate}
 @keyframes dangle{from{transform:translateY(0)}to{transform:translateY(1.6px)}}
 .blink{transform-box:fill-box;transform-origin:center;animation:blink 5.2s infinite}
@@ -218,7 +220,7 @@ input[type=range]{accent-color:var(--pink-500);width:130px;height:44px}
 @media (prefers-reduced-motion:reduce){
   .blink,.tremble,.drip,.cloud,.pig[data-dangle="on"] .feet{animation:none}
   .pig .prop,#hinttext{transform:none}
-  .seg .pill{transition:none}
+  .seg .pill,#heroArt .rump{transition:none}
   .card{transform:none;opacity:0;transition:opacity 220ms ease}
   .sheet.open .card{opacity:1;transition-duration:220ms}
   #toast{transform:translate(-50%,0)}
