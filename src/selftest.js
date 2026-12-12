@@ -38,10 +38,18 @@ Hangman.selftest.pure = function(t){
     [3.5, 7, 11.5, 19.5].every(s => Object.values(pigIdle(s, false, true)).every(v => !v)));
 
   t("Piggy Paradise: home, platform, hoist and hay follow the same poses", () =>
-    [[168,212,0,0,0],[332,188,0,0,0],[332,188,-12,3,0],[335,654,0,0,1]].map(([e,f,h,s,pan]) => {
+    [[168,212,0,0,0],[332,188,0,0,0],[332,188,-12,3,0],[335,654,0,0,1],[335,714,0,0,1]].map(([e,f,h,s,pan]) => {
       const {x,y,scale} = pigPlacement({e,f},h,s,pan);
-      return [x,y,Math.round(scale*100)];
-    }), [[178,0,100],[332,24,78],[335,36,78],[239,-2,113]]);
+      const camera = pigCamera(pan);
+      return [x+camera.x,y+camera.y,Math.round(scale*100)];
+    }), [[178,0,100],[332,24,78],[335,36,78],[239,-2,113],[239,-92,113]]);
+
+  t("Piggy Paradise: the camera follows the pig from the hatch to the hay", () =>
+    [0,.25,.5,.75,1].map(pan => {
+      const camera = pigCamera(pan);
+      const pig = pigPlacement({e:332+3*pan,f:176+474*pan},0,0,pan);
+      return [pig.x+camera.x,pig.y+camera.y];
+    }), [[332,36],[308.75,27.5],[285.5,19],[262.25,10.5],[239,2]]);
 
   /* word data adapter */
   const fx = P.parseWords({version: 1, categories: [

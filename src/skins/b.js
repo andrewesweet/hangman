@@ -105,7 +105,7 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
     gulp(){ sweep(300,150,0.12,0,"sine",0.06); sweep(260,420,0.1,0.14,"sine",0.04); },
     clack(){ tone(140,0.08,0,"square",0.025); tone(110,0.1,0.06,"triangle",0.05); },
     ping(){ tone(1760,0.3,0,"sine",0.035); tone(2637,0.25,0.02,"sine",0.018); },
-    whoosh(){ sweep(900,160,0.85,0,"sine",0.022); },
+    whoosh(ms){ sweep(900,160,ms/1000,0,"sine",0.022); },
     flump(){ tone(110,0.22,0,"triangle",0.09); tone(70,0.28,0.02,"sine",0.08); },
     chirp(){ sweep(2300,3300,0.07,0,"sine",0.025); sweep(2500,3500,0.07,0.11,"sine",0.025); },
     sneeze(){ sweep(500,1100,0.22,0,"sine",0.02); sweep(1700,260,0.16,0.26,"triangle",0.03); },
@@ -306,10 +306,10 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
   const SVGNS="http://www.w3.org/2000/svg";
   function svgEl(tag,attrs,parent){ const e=document.createElementNS(SVGNS,tag); for(const k in attrs) e.setAttribute(k,attrs[k]); parent.appendChild(e); return e; }
   function spark(el,frames,o){ const a=el.animate(frames,Object.assign({fill:"forwards"},o)); a.finished.then(()=>el.remove(),()=>{}); }
-  function dust(x,y){
+  function dust(x,y,parent=$("dust")){
     if(reduced()) return;
     for(const dx of [-14,0,14]){
-      const c=svgEl("circle",{cx:x+dx,cy:y,r:5,fill:"#fff"},$("dust"));
+      const c=svgEl("circle",{cx:x+dx,cy:y,r:5,fill:"#fff",style:"transform-origin:center;transform-box:fill-box"},parent);
       spark(c,[{transform:"translate(0px,0px) scale(0.5)",opacity:.8},{transform:`translate(${dx*.8}px,-6px) scale(1.5)`,opacity:0}],{duration:460,easing:EASE.out});
     }
   }
@@ -519,11 +519,11 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
       pos.style.transform=pt(TRAP.x,TRAP.y-HOIST); $("pigHoist").style.transform="translateY(0px)";
       $("hayBack").style.opacity="1"; $("hayFront").style.opacity="1"; /* still well below the window */
       anim($("pigShadow"),[{opacity:0}],{duration:120});
-      SC.down=true; Snd.whoosh();
-      const F={duration:900,easing:EASE.fall};
+      const F={duration:1300,easing:EASE.fall};
+      SC.down=true; Snd.whoosh(F.duration);
       const fall=anim(pos,[{transform:pt(TRAP.x,TRAP.y-HOIST)},{transform:pt(335,650)}],F);
-      anim(sq,[{transform:"scale(1,1)"},{transform:"scale(0.88,1.16)"}],{duration:900,easing:EASE.out});
-      anim(hop,[{transform:hopT(0,0)},{transform:hopT(0,-18)}],{duration:900,easing:"ease-in-out"});
+      anim(sq,[{transform:"scale(1,1)"},{transform:"scale(0.88,1.16)"}],{duration:F.duration,easing:EASE.out});
+      anim(hop,[{transform:hopT(0,0)},{transform:hopT(0,-18)}],{duration:F.duration,easing:"ease-in-out"});
       anim($("world"),[{transform:"translateY(0%)"},{transform:CAM_DOWN}],F);
       anim($("bg"),[{transform:"translateY(0%)"},{transform:BG_DOWN}],F);
       await done(fall);
@@ -537,7 +537,7 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
       anim(hop,[{transform:hopT(0,-18)},{transform:hopT(0,0)}],{duration:bounce?520:200,easing:EASE.out});
       const squash=k=>[{transform:"scale(1,1)"},{transform:`scale(${1+.12*k},${1-.2*k})`,offset:.25},{transform:`scale(${1-.03*k},${1+.05*k})`,offset:.6},{transform:"scale(1,1)"}];
       anim($("hayBackSq"),squash(1),{duration:620,easing:EASE.out}); anim($("hayFrontSq"),squash(1),{duration:620,easing:EASE.out});
-      straws(335,634,14); dust(335,640);
+      straws(335,634,14); dust(335,640,$("strawFx"));
       anim($("cam"),[0,3,-2,1,0].map(y=>({transform:`translate(0px,${y}px)`})),{duration:280});
       if(bounce) later(680,()=>{ anim($("hayBackSq"),squash(.5),{duration:480,easing:EASE.out}); anim($("hayFrontSq"),squash(.5),{duration:480,easing:EASE.out}); straws(335,634,6); Snd.flump(); });
       await wait(bounce?1000:780);
