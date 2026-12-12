@@ -166,7 +166,7 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
          <path d="M-30-27Q-22-21-21-16L-16-5H-30Z" fill="${ginger}"/>`;
     const ears=[-1,1].map(side=>`<g transform="translate(${side*19} -45) rotate(${side*28})">
       <ellipse rx="8" ry="6.5" fill="${P?"#f7b2bd":side<0?chocolate:"#ae622e"}"/>
-      <path d="M-8 0A8 6.5 0 0 1 8 0Q6-4 0-2Q-4-4-8 0" fill="${P?(side<0?"#48444e":"#f7b2bd"):chocolate}"/>
+      <path d="M-8 0A8 6.5 0 0 1 8 0Q6-4 0-2Q-4-4-8 0" fill="${P?(side>0?"#48444e":"#f7b2bd"):chocolate}"/>
       <ellipse cy="1" rx="5.6" ry="4" fill="#f596a8"/></g>`).join("");
     const eyes=r=>`<circle cx="-10" cy="-30" r="${r}" fill="#2a1520"/><circle cx="10" cy="-30" r="${r}" fill="#2a1520"/><circle cx="-8.7" cy="-31.4" r="1.25" fill="#fff"/><circle cx="11.3" cy="-31.4" r="1.25" fill="#fff"/>`;
     const line=`stroke="#7a2f48" stroke-width="1.8" fill="none" stroke-linecap="round"`;
