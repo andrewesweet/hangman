@@ -857,13 +857,15 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
     const canvas=document.createElement("canvas"), cam=$("cam");
     canvas.setAttribute("aria-hidden","true");
     const scenery=canvas.cloneNode();
-    let gl,model,raf,previous=0,time=0,lastAction=0,look=0;
+    let gl,backdrop,model,raf,previous=0,time=0,lastAction=0,look=0;
     const observer=new MutationObserver(update);
     function dispose(){
       observer.disconnect();
       ctx.timers.cancelAnimationFrame(raf);
       document.removeEventListener("visibilitychange",update);
-      canvas.removeEventListener("webglcontextlost",fallback);
+      removeEventListener("resize",update);
+      canvas.removeEventListener("webglcontextlost",lost);
+      canvas.removeEventListener("webglcontextrestored",restored);
       model?.dispose();
       gl?.getExtension("WEBGL_lose_context")?.loseContext();
       canvas.remove(); scenery.remove();
@@ -874,6 +876,22 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
     function fallback(){
       dispose();
       display3d.hidden=true;
+    }
+    /* iOS drops contexts of backgrounded pages: show 2D meanwhile and rebuild when it comes back. */
+    function show(on){
+      canvas.hidden=scenery.hidden=!on;
+      cam.classList.toggle("diorama",on);
+    }
+    function lost(e){
+      e.preventDefault();
+      model=null;
+      show(false);
+      update();
+    }
+    function restored(){
+      try{ model=pigDiorama(gl,backdrop); }catch{ fallback(); return; }
+      show(true);
+      update();
     }
     const matrix=element=>new DOMMatrixReadOnly(getComputedStyle(element).transform);
     const poseOf=id=>matrix($(id));
@@ -886,8 +904,9 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
       // The percentage pan resolves to CSS pixels, unlike the pigs’ SVG translations.
       const travel=Math.round(-poseOf("world").f*400/bounds.width);
       if(canvas.width!==w||canvas.height!==h){ canvas.width=w; canvas.height=h; }
+      const calm=reduced(), settled=!SC.busy&&!game.over;
       if(w&&h) model.draw({
-        time,age:time-lastAction,look,calm:reduced(),settled:!SC.busy&&!game.over,
+        time,age:time-lastAction,look,calm,settled,
         pos:poseOf("pigPos"),hop:poseOf("pigHop"),squash:poseOf("pigSquash"),hoist:poseOf("pigHoist"),
         sway:-poseOf("swing").b*98,opacity:alpha("pigPos"),pan:travel/440,
         hero:hero().dataset,buddy:$("buddyArt").dataset,buddyX:poseOf("buddy").e,
@@ -897,30 +916,34 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
         hay:poseOf("hayFrontSq"),friend:-poseOf("hayBuddy").f/66,landing:lastLanding,
         treats:lastLanding==="veg"?Array.from($("strawFx").querySelectorAll("text"),matrix):[]
       });
-      raf=ctx.timers.requestAnimationFrame(frame);
+      // A calm, settled scene draws the same frame every time, so wait for the next change.
+      if(!(calm&&settled)) raf=ctx.timers.requestAnimationFrame(frame);
     }
     function update(){
       if(!mounted.isConnected){ dispose(); return; }
       ctx.timers.cancelAnimationFrame(raf);
       previous=0;
-      if(!document.hidden&&!sheetOpen()) raf=ctx.timers.requestAnimationFrame(frame);
+      if(model&&!document.hidden&&!sheetOpen()) raf=ctx.timers.requestAnimationFrame(frame);
     }
     try{
       gl=canvas.getContext("webgl2",{antialias:true,powerPreference:"low-power"});
       if(!gl){ fallback(); return; }
-      const backdrop=scenery.getContext("2d");
+      backdrop=scenery.getContext("2d");
       if(!backdrop){ fallback(); return; }
       model=pigDiorama(gl,backdrop);
-      canvas.addEventListener("webglcontextlost",fallback);
+      canvas.addEventListener("webglcontextlost",lost);
+      canvas.addEventListener("webglcontextrestored",restored);
       document.addEventListener("visibilitychange",update);
+      addEventListener("resize",update);
       observer.observe(root,{childList:true});
       observer.observe($("app"),{attributes:true,attributeFilter:["inert"]});
       $("world").before(scenery,canvas);
-      cam.classList.add("diorama");
+      show(true);
       display3d.setAttribute("aria-pressed","true");
       theatre={dispose,react(tile){
         lastAction=time;
         look=tile?(tile.getBoundingClientRect().left-innerWidth/2)/180:0;
+        update();
       }};
       update();
     }catch{ fallback(); }
