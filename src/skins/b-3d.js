@@ -36,13 +36,32 @@ function pigMeshes(gl){
       vec3 N=normalize(n);
       vec3 base=colour.rgb;
       int finish=int(colour.a);
+      vec3 ginger=vec3(.84,.51,.23);
       if(finish==1 || finish==2){
-        // The blaze narrows between the eyes and widens again at the muzzle.
-        float side=finish==1 ? -local.x : local.x;
-        float marking=length((vec2(side,local.y)-vec2(.66,.61))*vec2(1.88,1.16));
-        vec3 fur=finish==1 ? vec3(.39,.42,.49) : vec3(.46,.26,.16);
-        base=mix(base,fur,1.-smoothstep(.98,1.02,marking+.028*sin(16.*local.y)));
-        if(finish==1) base=mix(base,vec3(1.),1.-smoothstep(.06,.16,abs(local.x)));
+        // In head coordinates -X is the pig's right, even when she turns.
+        float x=local.x, y=local.y;
+        float edge=.027*sin(23.*y+7.*x);
+        if(finish==1){
+          float mark=length((local.xy-vec2(-.58,.45))*vec2(2.04,1.4));
+          vec2 tuft=vec2(9.*x-4.*y,5.*y+2.*x);
+          tuft.x+=.42*sin(floor(tuft.y)*13.);
+          vec2 cell=floor(tuft);
+          float tint=fract(dot(cell,vec2(.63,.37))+.4*sin(cell.x*cell.y));
+          float fleck=1.-smoothstep(.18,.45,length(fract(tuft)-.5));
+          vec3 roan=vec3(.37,.37,.41)+fleck*(tint-.4)*.75;
+          base=mix(roan,base,smoothstep(.96,1.02,mark+edge));
+        }else{
+          float blaze=.07+.39*(1.-smoothstep(-.38,.58,y))+.5*edge;
+          float cheek=abs(x)-blaze-.36*(1.-smoothstep(-.32,-.12,y));
+          float crown=max(y-.48+.1*sin(6.*x),min(-x,y+.16+edge));
+          vec3 mark=mix(ginger,vec3(.4,.24,.19),smoothstep(-.02,.02,crown));
+          base=mix(base,mark,smoothstep(-.02,.02,max(cheek,y-.72+edge)));
+        }
+      }
+      if(finish==5 || finish==6){
+        float back=-local.z+.035*sin(9.*local.y+3.*local.x);
+        if(finish==5) base=mix(base,vec3(.2,.18,.22),smoothstep(.34,.39,back));
+        else base=mix(base,ginger,smoothstep(.18,.23,abs(back-.09)));
       }
       if(finish==3){
         float fade=smoothstep(-170.,160.,point.z);
@@ -212,8 +231,8 @@ function pigDiorama(gl,backdrop){
   function smile(col,x,y,z,width,curve,r){
     for(const s of sides) ball(col,x+s*width*.46,y+curve*.5,z,width*.61,r,r,s*Math.atan2(curve,width));
   }
-  function pig(kind,art,buddy,idle,look,calm){
-    const pepper=kind==="pepper", coat=pepper?0xf8f2e9:0xfffdf6;
+  function pig(kind,art,buddy,idle,look,calm,side=-1){
+    const pepper=kind==="pepper", coat=0xfffdf6;
     const joy=art.mood==="joy", worry=art.mood==="worried", gulp=art.mood==="scared";
     const anxious=gulp||worry, {sniff,stretch,groom,nap}=idle;
     const time=t+(buddy?2.7:0), twitch=sin(time*22)*max(0,cos(time*2.3))**14;
@@ -222,11 +241,9 @@ function pigDiorama(gl,backdrop){
     const mouth=joy||groom>.45, asleep=nap>.48;
     const wiggle=calm?0:sin(18*time)*(.55+sniff);
     const feet=art.dangle?2+sin(t*7)*2:0;
-    ball(coat,0,33,-9,45,31+breathe,48);
+    ball(coat,side*17,33,-18,42,32+breathe,56,0,-side*.69,0,pepper?5:6);
     for(const s of sides){
-      const flank=pepper?0xc0c5ce:s<0?0x37282c:0xcc8844;
-      ball(flank,s*32,26,-12,14,21,32,s*.22);
-      ball(0xf7a5ac,s*28,5-feet,5,9,5,10);
+      ball(0xf7a5ac,s*25+side*14,5-feet,-5,9,5,10);
       const raise=groom*(19+4*sin(14*time));
       ball(coat,s*(15-groom*3),14+raise,26+groom*25,9,13,10,s*.18);
       for(let i=-1;i<=1;i++) ball(0xffb3b8,s*(15-groom*3)+i*3.2,5+raise-feet,32+groom*24,3.4,4,5);
@@ -243,16 +260,17 @@ function pigDiorama(gl,backdrop){
     const turn=calm?0:.13*sin(time*1.6)+sniff*.34+look*.33;
     group(0,44+breathe-6*nap-5*sniff+4*stretch,12+sniff*6,()=>{
       for(const s of sides){
-        const ear=pepper?(s<0?0x646977:0x9da4b1):(s<0?0x36282b:0x704026);
+        const ear=pepper?0xffb7c2:s<0?0x56332d:0xad622e;
         group(s*30,22,-1,()=>{
           ball(ear,0,0,0,14,12,7);
-          ball(0xee9ea8,0,-1,4,9.6,7.7,4.3);
+          ball(pepper?0x48444e:0x57352e,0,8,1,10.5,4.8,5);
+          ball(0xee9ea8,0,-1,4,10.7,8.1,4.3);
           ball(0xffbabc,0,1,6,6,4,2.6);
         },s*(-.62-(calm?0:twitch*.32)-nap*.44));
       }
       ball(coat,0,0,0,42,35,35,0,0,0,pepper?1:2);
       for(const s of sides){
-        ball(coat,s*3,32,5,3.9,6.8,4,-s*.7);
+        ball(pepper?coat:0x674033,s*3,32,5,3.9,6.8,4,-s*.7);
         ball(0xff9fb0,s*25,-9,26,7,3.8,2.4,s*.12,s*.62);
         for(let i=0;i<2;i++) ball(0xaa7c75,s*30,-14-i*4,25,9,.78,.8,s*(.05-i*.27));
         group(s*17,2,31.4,()=>{
@@ -618,7 +636,7 @@ function pigDiorama(gl,backdrop){
     const look=calm?0:max(0,1-age)*frame.look;
     if(pos.f<230) shadow(x,212-pos.f,12,50*scale,41*scale);
     if(frame.opacity>.01&&y>-99) group(x,y-hop.f,0,()=>{
-      pig(hero.kind,hero,false,idle,look,calm);
+      pig(hero.kind,hero,false,idle,look,calm,1-walking+pan);
     },-Math.atan2(hop.b,hop.a),lifting?0:-.13+.36*sin(walking*PI),0,
       scale*squash.a,scale*squash.d*frame.opacity,scale);
     if(pan<.55){

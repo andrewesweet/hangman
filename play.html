@@ -1980,7 +1980,16 @@ input[type=range]{accent-color:var(--pink-500);width:130px;height:44px}
 <div id="app">
   <header class="top">
     <div class="logo">
-      <svg viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="9" cy="11" rx="5" ry="4" fill="#6c7380"/><ellipse cx="31" cy="11" rx="5" ry="4" fill="#9aa0aa"/><circle cx="20" cy="22" r="16" fill="#f1ebe0" stroke="#e7d9cc"/><path d="M5 19C5 10 13 6 19 6.5C20 11 19 15 18 19C15 23 8 23 5 19Z" fill="#646b78"/><ellipse cx="20" cy="15" rx="2.2" ry="7.5" fill="#fff"/><circle cx="13.5" cy="20" r="2.2" fill="#2a1520"/><circle cx="26.5" cy="20" r="2.2" fill="#2a1520"/><ellipse cx="20" cy="25" rx="2.3" ry="1.7" fill="#f08aa6"/></svg>
+      <svg viewBox="0 0 40 40" aria-hidden="true">
+        <path d="M4 13Q0 3 13 7M36 13Q40 3 27 7" fill="#48444e"/>
+        <ellipse cx="9" cy="12" rx="5.5" ry="4.5" fill="#f596a8"/><ellipse cx="31" cy="12" rx="5.5" ry="4.5" fill="#f596a8"/>
+        <circle cx="20" cy="22" r="16" fill="#fffdf8" stroke="#e7d9cc"/>
+        <path d="M4 20Q6 8 19 6Q17 9 18 14Q19 23 11 24Q6 24 4 20" fill="#62616a"/>
+        <path d="M8 18l1-2m2-2 1-2m2 4 1-2" stroke="#c1c1c6" stroke-width="1.5" stroke-linecap="round"/>
+        <circle cx="13.5" cy="20" r="2.6" fill="#2a1520"/><circle cx="26.5" cy="20" r="2.6" fill="#2a1520"/>
+        <circle cx="14" cy="19" r=".9" fill="#fff"/><circle cx="27" cy="19" r=".9" fill="#fff"/>
+        <ellipse cx="20" cy="25" rx="2.3" ry="1.7" fill="#f08aa6"/><path d="M16 28q2 2 4 0q2 2 4 0" stroke="#7a2f48" fill="none" stroke-linecap="round"/>
+      </svg>
       <div>Piggy Paradise<small>hangman</small></div>
     </div>
     <button class="iconbtn" id="albumBtn" aria-label="Stats and sticker album"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
@@ -2164,13 +2173,32 @@ function pigMeshes(gl){
       vec3 N=normalize(n);
       vec3 base=colour.rgb;
       int finish=int(colour.a);
+      vec3 ginger=vec3(.84,.51,.23);
       if(finish==1 || finish==2){
-        // The blaze narrows between the eyes and widens again at the muzzle.
-        float side=finish==1 ? -local.x : local.x;
-        float marking=length((vec2(side,local.y)-vec2(.66,.61))*vec2(1.88,1.16));
-        vec3 fur=finish==1 ? vec3(.39,.42,.49) : vec3(.46,.26,.16);
-        base=mix(base,fur,1.-smoothstep(.98,1.02,marking+.028*sin(16.*local.y)));
-        if(finish==1) base=mix(base,vec3(1.),1.-smoothstep(.06,.16,abs(local.x)));
+        // In head coordinates -X is the pig's right, even when she turns.
+        float x=local.x, y=local.y;
+        float edge=.027*sin(23.*y+7.*x);
+        if(finish==1){
+          float mark=length((local.xy-vec2(-.58,.45))*vec2(2.04,1.4));
+          vec2 tuft=vec2(9.*x-4.*y,5.*y+2.*x);
+          tuft.x+=.42*sin(floor(tuft.y)*13.);
+          vec2 cell=floor(tuft);
+          float tint=fract(dot(cell,vec2(.63,.37))+.4*sin(cell.x*cell.y));
+          float fleck=1.-smoothstep(.18,.45,length(fract(tuft)-.5));
+          vec3 roan=vec3(.37,.37,.41)+fleck*(tint-.4)*.75;
+          base=mix(roan,base,smoothstep(.96,1.02,mark+edge));
+        }else{
+          float blaze=.07+.39*(1.-smoothstep(-.38,.58,y))+.5*edge;
+          float cheek=abs(x)-blaze-.36*(1.-smoothstep(-.32,-.12,y));
+          float crown=max(y-.48+.1*sin(6.*x),min(-x,y+.16+edge));
+          vec3 mark=mix(ginger,vec3(.4,.24,.19),smoothstep(-.02,.02,crown));
+          base=mix(base,mark,smoothstep(-.02,.02,max(cheek,y-.72+edge)));
+        }
+      }
+      if(finish==5 || finish==6){
+        float back=-local.z+.035*sin(9.*local.y+3.*local.x);
+        if(finish==5) base=mix(base,vec3(.2,.18,.22),smoothstep(.34,.39,back));
+        else base=mix(base,ginger,smoothstep(.18,.23,abs(back-.09)));
       }
       if(finish==3){
         float fade=smoothstep(-170.,160.,point.z);
@@ -2340,8 +2368,8 @@ function pigDiorama(gl,backdrop){
   function smile(col,x,y,z,width,curve,r){
     for(const s of sides) ball(col,x+s*width*.46,y+curve*.5,z,width*.61,r,r,s*Math.atan2(curve,width));
   }
-  function pig(kind,art,buddy,idle,look,calm){
-    const pepper=kind==="pepper", coat=pepper?0xf8f2e9:0xfffdf6;
+  function pig(kind,art,buddy,idle,look,calm,side=-1){
+    const pepper=kind==="pepper", coat=0xfffdf6;
     const joy=art.mood==="joy", worry=art.mood==="worried", gulp=art.mood==="scared";
     const anxious=gulp||worry, {sniff,stretch,groom,nap}=idle;
     const time=t+(buddy?2.7:0), twitch=sin(time*22)*max(0,cos(time*2.3))**14;
@@ -2350,11 +2378,9 @@ function pigDiorama(gl,backdrop){
     const mouth=joy||groom>.45, asleep=nap>.48;
     const wiggle=calm?0:sin(18*time)*(.55+sniff);
     const feet=art.dangle?2+sin(t*7)*2:0;
-    ball(coat,0,33,-9,45,31+breathe,48);
+    ball(coat,side*17,33,-18,42,32+breathe,56,0,-side*.69,0,pepper?5:6);
     for(const s of sides){
-      const flank=pepper?0xc0c5ce:s<0?0x37282c:0xcc8844;
-      ball(flank,s*32,26,-12,14,21,32,s*.22);
-      ball(0xf7a5ac,s*28,5-feet,5,9,5,10);
+      ball(0xf7a5ac,s*25+side*14,5-feet,-5,9,5,10);
       const raise=groom*(19+4*sin(14*time));
       ball(coat,s*(15-groom*3),14+raise,26+groom*25,9,13,10,s*.18);
       for(let i=-1;i<=1;i++) ball(0xffb3b8,s*(15-groom*3)+i*3.2,5+raise-feet,32+groom*24,3.4,4,5);
@@ -2371,16 +2397,17 @@ function pigDiorama(gl,backdrop){
     const turn=calm?0:.13*sin(time*1.6)+sniff*.34+look*.33;
     group(0,44+breathe-6*nap-5*sniff+4*stretch,12+sniff*6,()=>{
       for(const s of sides){
-        const ear=pepper?(s<0?0x646977:0x9da4b1):(s<0?0x36282b:0x704026);
+        const ear=pepper?0xffb7c2:s<0?0x56332d:0xad622e;
         group(s*30,22,-1,()=>{
           ball(ear,0,0,0,14,12,7);
-          ball(0xee9ea8,0,-1,4,9.6,7.7,4.3);
+          ball(pepper?0x48444e:0x57352e,0,8,1,10.5,4.8,5);
+          ball(0xee9ea8,0,-1,4,10.7,8.1,4.3);
           ball(0xffbabc,0,1,6,6,4,2.6);
         },s*(-.62-(calm?0:twitch*.32)-nap*.44));
       }
       ball(coat,0,0,0,42,35,35,0,0,0,pepper?1:2);
       for(const s of sides){
-        ball(coat,s*3,32,5,3.9,6.8,4,-s*.7);
+        ball(pepper?coat:0x674033,s*3,32,5,3.9,6.8,4,-s*.7);
         ball(0xff9fb0,s*25,-9,26,7,3.8,2.4,s*.12,s*.62);
         for(let i=0;i<2;i++) ball(0xaa7c75,s*30,-14-i*4,25,9,.78,.8,s*(.05-i*.27));
         group(s*17,2,31.4,()=>{
@@ -2746,7 +2773,7 @@ function pigDiorama(gl,backdrop){
     const look=calm?0:max(0,1-age)*frame.look;
     if(pos.f<230) shadow(x,212-pos.f,12,50*scale,41*scale);
     if(frame.opacity>.01&&y>-99) group(x,y-hop.f,0,()=>{
-      pig(hero.kind,hero,false,idle,look,calm);
+      pig(hero.kind,hero,false,idle,look,calm,1-walking+pan);
     },-Math.atan2(hop.b,hop.a),lifting?0:-.13+.36*sin(walking*PI),0,
       scale*squash.a,scale*squash.d*frame.opacity,scale);
     if(pan<.55){
@@ -2983,23 +3010,31 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
   const EASE={out:"cubic-bezier(0.23,1,0.32,1)",inOut:"cubic-bezier(0.77,0,0.175,1)",back:"cubic-bezier(0.34,1.56,0.64,1)",
     fall:"cubic-bezier(0.55,0.085,0.68,0.53)",up:"cubic-bezier(0.33,1,0.68,1)",down:"cubic-bezier(0.32,0,0.67,0)"};
 
-  /* --- cartoon guinea pigs, front view, feet at (0,0): Pepper (white and grey) & Pixie (white, chocolate, black, tan) --- */
-  function pigArt(kind){
-    const P=kind==="pepper";
-    const body=P?"#f1ebe0":"#fffdf8", earL=P?"#6c7380":"#2b2624", earR=P?"#9aa0aa":"#6b4226";
+  /* Both dark eye patches are on the pig's right (our left). Only the rump changes side. */
+  function pigArt(kind,buddy){
+    const P=kind==="pepper", ginger="#d98942", chocolate="#674033";
     const marks=P
-      ? `<ellipse cx="-24" cy="-11" rx="12" ry="15" fill="#cdd0d6"/><ellipse cx="24" cy="-11" rx="12" ry="15" fill="#cdd0d6"/>
-         <path d="M-29-27C-30-44-16-52-1-51C1-44-1-36-3-29C-6-21-15-19-21-21C-26-22-29-24-29-27z" fill="#646b78"/>
-         <ellipse cx="0" cy="-35" rx="4.2" ry="15" fill="#fff"/><ellipse cx="0" cy="-11" rx="14" ry="8" fill="#fff" opacity=".65"/>`
-      : `<path d="M1-51C14-52 29-44 29-31C29-23 21-19 13-21C6-23 3-30 3-37z" fill="#6b4226"/>
-         <ellipse cx="-23" cy="-12" rx="13" ry="14" fill="#2b2624"/><ellipse cx="22" cy="-8" rx="10" ry="9" fill="#c98a4b"/>`;
+      ? `<path d="M-29-34Q-23-51-2-51L-4-47L-3-48Q-2-44-4-37L-3-38Q-3-29-8-26L-7-25Q-18-19-23-26L-23-24Q-28-28-29-34" fill="#62616a"/>
+         <path d="M-23-33l2-4m3 9 1-2m1-9 2-4m3 6 1-2m3-4 1-3m-1 13 1-2m-8 10 1-1" stroke="#bfc1c6" stroke-width="1.6" stroke-linecap="round"/>
+         <path d="M-19-34l2-4m0 6 1-2m7-7 1-3m-6 8 1-2" stroke="#39353f" stroke-width="2" stroke-linecap="round"/>`
+      : `<path d="M0-51H30V-10Q17-10 16-19Q14-25 7-26L4-36Z" fill="${ginger}"/>
+         <path d="M-30-51H24V-42Q17-35 9-36L8-35L3-42Q2-38 1-39L0-41Q-2-40-4-32Q-6-24-18-25L-17-24Q-26-24-30-33Z" fill="${chocolate}"/>
+         <path d="M-30-27Q-22-21-21-16L-16-5H-30Z" fill="${ginger}"/>`;
+    const ears=[-1,1].map(side=>`<g transform="translate(${side*19} -45) rotate(${side*28})">
+      <ellipse rx="8" ry="6.5" fill="${P?"#f7b2bd":side<0?chocolate:"#ae622e"}"/>
+      <path d="M-8 0A8 6.5 0 0 1 8 0Q6-4 0-2Q-4-4-8 0" fill="${P?"#48444e":chocolate}"/>
+      <ellipse cy="1" rx="5.6" ry="4" fill="#f596a8"/></g>`).join("");
     const eyes=r=>`<circle cx="-10" cy="-30" r="${r}" fill="#2a1520"/><circle cx="10" cy="-30" r="${r}" fill="#2a1520"/><circle cx="-8.7" cy="-31.4" r="1.25" fill="#fff"/><circle cx="11.3" cy="-31.4" r="1.25" fill="#fff"/>`;
     const line=`stroke="#7a2f48" stroke-width="1.8" fill="none" stroke-linecap="round"`;
     return `<g class="hz"><path d="M-21-26L0-64L21-26" stroke="#e14e87" stroke-width="3.4" fill="none" stroke-linejoin="round"/><circle cx="0" cy="-66" r="4" fill="none" stroke="#b93a6c" stroke-width="2.6"/></g>
-    <ellipse cx="-19" cy="-45" rx="8" ry="6.5" fill="${earL}" transform="rotate(-28 -19 -45)"/><ellipse cx="19" cy="-45" rx="8" ry="6.5" fill="${earR}" transform="rotate(28 19 -45)"/>
-    <ellipse cx="-19" cy="-44" rx="4.5" ry="3.4" fill="#f4b3c3" transform="rotate(-28 -19 -44)"/><ellipse cx="19" cy="-44" rx="4.5" ry="3.4" fill="#f4b3c3" transform="rotate(28 19 -44)"/>
+    <g transform="scale(${buddy?-1:1} 1)">
+      <ellipse class="feet" cx="27" cy="-4" rx="5.4" ry="3.1" fill="#f2a9ba"/>
+      <ellipse cx="16" cy="-21" rx="26" ry="20" fill="#fffdf8" stroke="#e5d6c8"/>
+      <path d="M32-36.8Q37-23 33-5.9A26 20 0 0 0 32-36.8" fill="${P?"#35313c":ginger}"/>
+    </g>
+    ${ears}
     <g class="feet" fill="#f2a9ba"><ellipse cx="-15" cy="-2" rx="5.5" ry="3.2"/><ellipse cx="-5" cy="-1" rx="4.5" ry="3"/><ellipse cx="5" cy="-1" rx="4.5" ry="3"/><ellipse cx="15" cy="-2" rx="5.5" ry="3.2"/></g>
-    <ellipse cx="0" cy="-25" rx="29" ry="25" fill="${body}"/>
+    <ellipse cx="0" cy="-25" rx="29" ry="25" fill="#fffdf8"/>
     <g clip-path="url(#pigClip)">${marks}<g class="hz"><rect x="-30" y="-12" width="60" height="8" fill="#f27ba8"/><rect x="-30" y="-12" width="60" height="2" fill="#fff" opacity=".5"/></g></g>
     <ellipse cx="0" cy="-25" rx="29" ry="25" fill="none" stroke="#e5d6c8" stroke-width="1.2"/>
     <ellipse cx="-18" cy="-21" rx="4.6" ry="3" fill="#f7a8bf" opacity=".75"/><ellipse cx="18" cy="-21" rx="4.6" ry="3" fill="#f7a8bf" opacity=".75"/>
@@ -3037,7 +3072,7 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
   function applyCast(c){
     cast=c;
     for(const [id,kind] of [["heroArt",c.hero],["buddyArt",c.buddy],["hayBuddyArt",c.buddy]]){
-      const el=$(id); if(el.dataset.kind!==kind){ el.innerHTML=pigArt(kind); el.dataset.kind=kind; }
+      const el=$(id); if(el.dataset.kind!==kind){ el.innerHTML=pigArt(kind,id!=="heroArt"); el.dataset.kind=kind; }
     }
     $("stage").setAttribute("aria-label","Guinea pig scene: "+NAMES[c.hero]+" in the middle, "+NAMES[c.buddy]+" peeking from her log");
   }
