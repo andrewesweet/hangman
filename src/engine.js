@@ -36,6 +36,7 @@ const Hangman = (() => {
   const DEFAULT_LEVEL = "medium";
   /* Fresh settings leave these off: neither suits a young reader. */
   const OFF_BY_DEFAULT = ["gemstones", "uk-number-ones"];
+  const ADDED_WITH_LEVELS = ["netflix-kids"];
 
   /* ---------------- pure rules ---------------- */
   const isLetter = ch => ch >= "A" && ch <= "Z";
@@ -161,15 +162,16 @@ const Hangman = (() => {
   }
   function cleanSettings(v, cats){
     const o = isObj(v) ? v : {}, ids = cats.map(c => c.id);
-    /* Settings saved before levels existed keep their lengths and lives and play the medium pool. */
-    const level = Object.keys(LEVELS).includes(o.level) ? o.level : DEFAULT_LEVEL, preset = LEVELS[level];
-    let min = clamp(Number(o.min) || preset.min, 3, 14), max = clamp(Number(o.max) || preset.max, 3, 14);
+    /* Settings saved before levels existed move to the medium preset and gain the categories added with levels. */
+    const known = Object.keys(LEVELS).includes(o.level), level = known ? o.level : DEFAULT_LEVEL, preset = LEVELS[level];
+    let min = clamp((known && Number(o.min)) || preset.min, 3, 14), max = clamp((known && Number(o.max)) || preset.max, 3, 14);
     if (min > max) [min, max] = [max, min];
     const on = ids.filter(id => !OFF_BY_DEFAULT.includes(id)), defaults = on.length ? on : ids;
     let picked = Array.isArray(o.cats) ? [...new Set(o.cats.map(k => catId(k, cats)))].filter(Boolean) : defaults.slice();
+    if (!known && Array.isArray(o.cats)) picked.push(...ADDED_WITH_LEVELS.filter(id => ids.includes(id) && !picked.includes(id)));
     if (!picked.length) picked = defaults.slice();
     return {level, min: Math.round(min), max: Math.round(max), phrases: o.phrases !== false, cats: picked,
-      lives: Math.round(clamp(Number(o.lives) || preset.lives, 4, 10)), muted: o.muted === true, quick: o.quick === true};
+      lives: Math.round(clamp((known && Number(o.lives)) || preset.lives, 4, 10)), muted: o.muted === true, quick: o.quick === true};
   }
   function cleanStats(v, cats){
     const o = isObj(v) ? v : {}, wins = {}, badges = {};
@@ -190,9 +192,9 @@ const Hangman = (() => {
   function legacySettings(store, cats){
     const a = store.get("hangman-a:settings"), b = store.get("hangman-b:settings"), c = store.get("hangman-c:settings");
     const quick = isObj(c) ? c.quick : false;
-    if (isObj(b)) return {min: b.minLen, max: b.maxLen, phrases: b.phrases, cats: b.cats, lives: b.lives, muted: b.muted, quick};
+    if (isObj(b)) return {phrases: b.phrases, cats: b.cats, muted: b.muted, quick};
     if (isObj(a)) return Object.assign({}, a, {quick});
-    if (isObj(c)) return {min: c.min, max: c.max, phrases: c.phrases, lives: c.lives, quick, muted: c.mute,
+    if (isObj(c)) return {phrases: c.phrases, quick, muted: c.mute,
       cats: isObj(c.cats) ? cats.filter(k => (k.id in c.cats ? c.cats[k.id] : c.cats[k.name.toLowerCase()]) !== false).map(k => k.id) : undefined};
     return null;
   }

@@ -106,11 +106,13 @@ Hangman.selftest.pure = function(t){
   const ids = cats.map(c => c.id);
   t("bad settings reset to the medium preset, music off", () => P.cleanSettings("junk", cats),
     {level: "medium", min: 4, max: 10, phrases: true, cats: ["food-and-drink", "birds"], lives: 8, muted: false, quick: false});
-  t("settings from before levels play medium and keep their lengths and lives", () => [P.cleanSettings({min: 3, max: 14, lives: 6}, cats), P.cleanSettings({level: "expert", min: 5}, cats)]
-    .map(s => [s.level, s.min, s.max, s.lives]), [["medium", 3, 14, 6], ["medium", 5, 10, 8]]);
+  t("settings from before levels move to the medium preset", () => [P.cleanSettings({min: 3, max: 14, lives: 6}, cats), P.cleanSettings({level: "expert", min: 5}, cats)]
+    .map(s => [s.level, s.min, s.max, s.lives]), [["medium", 4, 10, 8], ["medium", 4, 10, 8]]);
+  t("settings from before levels gain Netflix kids and keep their other choices", () => P.cleanSettings({cats: ["birds"]}, H.words.cats).cats, ["birds", "netflix-kids"]);
+  t("settings with a level keep their categories as chosen", () => P.cleanSettings({level: "easy", cats: ["birds"]}, cats).cats, ["birds"]);
   t("settings keep a known level", () => P.cleanSettings({level: "easy"}, cats).level, "easy");
-  t("settings clamp: lives 4-10, lengths 3-14", () => { const s = P.cleanSettings({min: 1, max: 99, lives: 99}, cats); return [s.min, s.max, s.lives, P.cleanSettings({lives: 2}, cats).lives]; }, [3, 14, 10, 4]);
-  t("settings swap an inverted range", () => { const s = P.cleanSettings({min: 9, max: 4}, cats); return [s.min, s.max]; }, [4, 9]);
+  t("settings clamp: lives 4-10, lengths 3-14", () => { const s = P.cleanSettings({level: "hard", min: 1, max: 99, lives: 99}, cats); return [s.min, s.max, s.lives, P.cleanSettings({level: "hard", lives: 2}, cats).lives]; }, [3, 14, 10, 4]);
+  t("settings swap an inverted range", () => { const s = P.cleanSettings({level: "hard", min: 9, max: 4}, cats); return [s.min, s.max]; }, [4, 9]);
   t("settings drop unknown categories, none left means the defaults", () => [P.cleanSettings({cats: ["birds", "myth"]}, cats).cats, P.cleanSettings({cats: ["myth"]}, cats).cats],
     [["birds"], ["food-and-drink", "birds"]]);
   t("settings keep stored categories that are off by default", () => P.cleanSettings({cats: ["uk-number-ones"]}, cats).cats, ["uk-number-ones"]);
@@ -131,7 +133,7 @@ Hangman.selftest.pure = function(t){
   const store3 = fill({"hangman-a:settings": A.settings, "hangman-a:stats": A.stats, "hangman-b:settings": B.settings,
     "hangman-b:stats": B.stats, "hangman-c:settings": C.settings, "hangman-c:stats": C.stats});
   t("migration prefers B's settings, keeps C's quick bonus", () => P.cleanSettings(P.legacySettings(store3, cats), cats),
-    {level: "medium", min: 5, max: 9, phrases: true, cats: ["birds"], lives: 7, muted: false, quick: true});
+    {level: "medium", min: 4, max: 10, phrases: true, cats: ["birds"], lives: 8, muted: false, quick: true});
   t("migration prefers B's streaks, merges every album", () => {
     const s = P.cleanStats(P.legacyStats(store3), cats);
     return [s.streak, s.best, s.played, s.won, s.dailyStreak, s.treats, s.bestScore, s.winsPerCat, Object.keys(s.badges.a), Object.keys(s.badges.b), Object.keys(s.badges.c)];
@@ -143,7 +145,7 @@ Hangman.selftest.pure = function(t){
   t("migration from C alone", () => {
     const s = P.cleanSettings(P.legacySettings(storeC, cats), cats), st = P.cleanStats(P.legacyStats(storeC), cats);
     return [s.cats, s.lives, s.muted, s.quick, st.won, st.best, st.bestScore];
-  }, [["birds", "uk-number-ones"], 5, true, true, 3, 3, 640]);
+  }, [["birds", "uk-number-ones"], 8, true, true, 3, 3, 640]);
   const junk = fill({"hangman-a:settings": "{oops", "hangman-b:settings": "[1,2]", "hangman-b:stats": "null", "hangman-c:stats": "\"str\"", "hangman-a:stats": "{\"streak\":\"x\",\"badges\":7}"});
   t("malformed old data never breaks the game", () => [P.cleanSettings(P.legacySettings(junk, cats), cats).lives, P.cleanStats(P.legacyStats(junk), cats).streak], [8, 0]);
   t("no old data gives defaults", () => [P.legacySettings(fill({}), cats), P.legacyStats(fill({}))], [null, null]);
