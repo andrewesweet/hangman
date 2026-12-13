@@ -174,7 +174,7 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
     <g class="rump" transform="scale(${buddy?-1:1} 1)">
       <ellipse class="feet" cx="27" cy="-4" rx="5.4" ry="3.1" fill="#f2a9ba"/>
       <ellipse cx="16" cy="-21" rx="26" ry="20" fill="#fffdf8" stroke="#e5d6c8"/>
-      <path d="M32-36.8Q37-23 33-5.9A26 20 0 0 0 32-36.8" fill="${P?"#35313c":ginger}"/>
+      <path d="M32-36.8Q37-23 33-5.9A26 20 0 0 0 32-36.8" fill="${P?"#62616a":ginger}"/>
     </g>
     ${ears}
     <g class="feet" fill="#f2a9ba"><ellipse cx="-15" cy="-2" rx="5.5" ry="3.2"/><ellipse cx="-5" cy="-1" rx="4.5" ry="3"/><ellipse cx="5" cy="-1" rx="4.5" ry="3"/><ellipse cx="15" cy="-2" rx="5.5" ry="3.2"/></g>

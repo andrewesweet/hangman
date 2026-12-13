@@ -33,6 +33,14 @@ function pigMeshes(gl){
     flat in vec4 colour;
     uniform bool clipFloor;
     out vec4 pixel;
+    vec3 roan(vec2 p){
+      vec2 tuft=vec2(9.*p.x-4.*p.y,5.*p.y+2.*p.x);
+      tuft.x+=.42*sin(floor(tuft.y)*13.);
+      vec2 cell=floor(tuft);
+      float tint=fract(dot(cell,vec2(.63,.37))+.4*sin(cell.x*cell.y));
+      float fleck=1.-smoothstep(.18,.45,length(fract(tuft)-.5));
+      return vec3(.37,.37,.41)+fleck*(tint-.4)*.75;
+    }
     void main(){
       if(clipFloor && point.y<0.) discard;
       vec3 N=normalize(n);
@@ -45,13 +53,7 @@ function pigMeshes(gl){
         float edge=.027*sin(23.*y+7.*x);
         if(finish==1){
           float mark=length((local.xy-vec2(-.58,.45))*vec2(2.04,1.4));
-          vec2 tuft=vec2(9.*x-4.*y,5.*y+2.*x);
-          tuft.x+=.42*sin(floor(tuft.y)*13.);
-          vec2 cell=floor(tuft);
-          float tint=fract(dot(cell,vec2(.63,.37))+.4*sin(cell.x*cell.y));
-          float fleck=1.-smoothstep(.18,.45,length(fract(tuft)-.5));
-          vec3 roan=vec3(.37,.37,.41)+fleck*(tint-.4)*.75;
-          base=mix(roan,base,smoothstep(.96,1.02,mark+edge));
+          base=mix(roan(local.xy),base,smoothstep(.96,1.02,mark+edge));
         }else{
           float blaze=.07+.39*(1.-smoothstep(-.38,.58,y))+.5*edge;
           float cheek=abs(x)-blaze-.36*(1.-smoothstep(-.32,-.12,y));
@@ -62,7 +64,7 @@ function pigMeshes(gl){
       }
       if(finish==5 || finish==6){
         float back=-local.z+.035*sin(9.*local.y+3.*local.x);
-        if(finish==5) base=mix(base,vec3(.2,.18,.22),smoothstep(.34,.39,back));
+        if(finish==5) base=mix(base,roan(local.zy*1.6),smoothstep(.34,.39,back));
         else base=mix(base,ginger,smoothstep(.18,.23,abs(back-.09)));
       }
       if(finish==3){
