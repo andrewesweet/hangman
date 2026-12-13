@@ -208,7 +208,7 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
   const SC={stage:0,target:0,queue:[],busy:false,gen:0,speed:1,timers:new Set(),sway:null,down:false,pigHome:true,onLanded:null,moodT:0};
   const pt=(x,y)=>`translate(${x}px,${y}px)`;
   // Buddy translations start at the log floor, 212 units below the world origin.
-  const FRIEND={edge:196,above:pt(268,365),buried:pt(318,528),peek:pt(288,444)};
+  const FRIEND=pt(288,444);
   const hopT=(y,r)=>`translate(0px,${y}px) translate(0px,-26px) rotate(${r}deg) translate(0px,26px)`; /* turns about the body, not the feet */
   const moodFor=s=>s>=8?"scared":s>=2?"worried":"happy";
   const D=ms=>Math.round(ms*SC.speed);
@@ -514,18 +514,12 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
       anim(eyes,[{transform:"translateY(2.2px)"}],{duration:200,easing:EASE.out});
       await wait(560);
       anim(eyes,[{transform:"translateY(0px)"}],{duration:160,easing:EASE.out}); /* ...then straight at us */
-      let runup;
-      if(v==="friend"){
-        Object.assign($("buddyArt").dataset,{mood:"joy",sweat:""});
-        runup=done(buddyTo(FRIEND.edge,500,"linear"));
-        anim($("buddyHop"),[{transform:hopT(0,0),easing:EASE.up},{transform:hopT(-14,6),easing:EASE.down},{transform:hopT(0,0)}],{duration:250,iterations:2});
-      }
+      if(v==="friend") buddyTo(BUDDY.hide,340,EASE.inOut);
       await wait(320);
       Snd.ping(); $("pigShake").classList.remove("tremble"); /* the bow unties and the rope springs up */
       anim($("bow"),[{transform:`translateY(${ROPE-HOIST-8}px) scale(1.3)`,opacity:0}],{duration:280,easing:EASE.out});
       anim($("rope"),[{transform:HIDDEN.rope}],{duration:420,easing:EASE.back});
       await wait(180);
-      if(runup) await runup;
       /* the camera rides the same curve as the fall, so the pig holds its place on screen */
       pos.style.transform=pt(TRAP.x,TRAP.y-HOIST); $("pigHoist").style.transform="translateY(0px)";
       $("hayBack").style.opacity="1"; $("hayFront").style.opacity="1"; /* still well below the window */
@@ -537,17 +531,8 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
       anim(hop,[{transform:hopT(0,0)},{transform:hopT(0,-18)}],{duration:F.duration,easing:"ease-in-out"});
       anim($("world"),[{transform:"translateY(0%)"},{transform:CAM_DOWN}],F);
       anim($("bg"),[{transform:"translateY(0%)"},{transform:BG_DOWN}],F);
-      if(v==="friend"){
-        // Share the camera curve, trailing the hero by a body length at touchdown.
-        anim($("buddy"),[{transform:pt(FRIEND.edge,0)},{transform:FRIEND.above}],F);
-        anim($("buddyHop"),[{transform:hopT(0,0),easing:EASE.up},{transform:hopT(-24,6),offset:.24,easing:EASE.down},{transform:hopT(0,14)}],{duration:F.duration});
-      }
       await done(fall);
-      if(v==="friend"){
-        anim($("buddy"),[{transform:FRIEND.above},{transform:FRIEND.buried}],{duration:320});
-        anim($("buddyHop"),[{transform:hopT(0,14)},{transform:hopT(0,0)}],{duration:320});
-        later(170,()=>{ straws(294,650,8); Snd.flump(); });
-      }
+      if(v==="friend") later(320,scurryIn);
       /* landing: squash, scattered straw, a beat of stillness, then the head pops out */
       hayBump(); Snd.flump();
       const bounce=v==="bounce";
@@ -571,11 +556,16 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
       landed();
     }
   ];
+  function scurryIn(){
+    Object.assign($("buddyArt").dataset,{mood:"joy",sweat:""});
+    anim($("buddySquash"),[{transform:"scale(1,1)"},{transform:"scale(1.05,.91)"},{transform:"scale(1,1)"}],{duration:150,iterations:6,easing:"ease-in-out"});
+    anim($("buddy"),[{transform:pt(-48,440)},{transform:pt(220,440),offset:.7,easing:"ease-out"},{transform:FRIEND}],{duration:900});
+    later(840,()=>Snd.wheek(1.2));
+  }
   /* what follows the pop for each landing; also runs, calmly, under reduced motion */
   const BURIED=["hat","carrot","dandelion"]; /* props she pops up already holding or wearing */
   function flourish(v){
     const art=hero(), sq=$("pigSquash"), nudge=k=>[{transform:"scale(1,1)"},{transform:`scale(${1+.05*k},${1-.06*k})`},{transform:"scale(1,1)"}];
-    if(v==="friend"&&!reduced()) later(420,()=>{ anim($("buddy"),[{transform:FRIEND.buried},{transform:FRIEND.peek}],{duration:460,easing:EASE.back}); Snd.wheek(1.2); });
     if(v==="shades") later(560,()=>{ art.dataset.prop=v; later(300,Snd.ping); });
     if(v==="bird") later(420,()=>{ art.dataset.prop=v; later(600,()=>{ Snd.chirp(); anim(sq,nudge(1),{duration:260}); }); });
     if(v==="carrot"||v==="dandelion") for(let i=0;i<4;i++) later(600+i*240,()=>{ Snd.crunch(); anim(sq,nudge(.7),{duration:200}); });
@@ -600,7 +590,7 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
     $("pigShake").classList.remove("tremble");
     if(v==="friend"){
       Object.assign($("buddyArt").dataset,{mood:"joy",sweat:""});
-      pose("buddy",FRIEND.peek);
+      pose("buddy",FRIEND);
       pose("buddyHop",hopT(0,0));
     }
     SC.down=true; hayBump();

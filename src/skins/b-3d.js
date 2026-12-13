@@ -231,11 +231,11 @@ function pigPlacement(pos,hoist,sway,pan){
   return {walking,scale,x,y};
 }
 
-function pigBuddyPlacement({e,f},pan){
-  // Come forward past the flower ledges, then tuck behind the front row of hay.
-  const z=Math.min(108,8+(e-86)*.8,6+Math.max(0,440-f)*2);
-  const scale=(.76+.09*pan)*Math.min(1,Math.max(0,(e-47)/31));
-  return {x:80+(e-86)*.85+9*pan,y:-f,z,scale};
+function pigBuddyPlacement({e,f}){
+  // The yard camera centres the hay farther left than the SVG does.
+  if(f) return {x:261+(e-288)*.65,y:-f,z:6,scale:.85};
+  const scale=.76*Math.min(1,Math.max(0,(e-47)/31));
+  return {x:80+(e-86)*.85,y:0,z:8+(e-86)*.8,scale};
 }
 
 function pigDiorama(gl,backdrop){
@@ -684,9 +684,9 @@ function pigDiorama(gl,backdrop){
       pig(hero.kind,hero,false,idle,look,calm,1-walking+pan);
     },-Math.atan2(hop.b,hop.a),lifting?0:-.13+.36*sin(walking*PI),0,
       scale*squash.a,scale*squash.d*frame.opacity,scale);
-    const b=pigBuddyPlacement(frame.buddyPos,pan);
+    const b=pigBuddyPlacement(frame.buddyPos);
     if(b.scale>.02&&frame.buddyOpacity>.01&&b.y+440*pan<270){
-      if(!frame.buddyPos.f) shadow(b.x,0,b.z,39,32);
+      shadow(b.x,frame.buddyPos.f?-440:0,b.z,39,32);
       group(b.x,b.y-frame.buddyHop.f,b.z,()=>{
         pig(buddy.kind,buddy,true,pigIdle(age,true,calm||!rest),look,calm);
       },-Math.atan2(frame.buddyHop.b,frame.buddyHop.a),.33,0,b.scale*frame.buddySq.a,b.scale*frame.buddySq.d*frame.buddyOpacity,b.scale);
