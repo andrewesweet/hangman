@@ -56,12 +56,13 @@ def build():
     shell = read("shell.html")
     if shell.count(inline_words.BEGIN) != 1 or shell.count(inline_words.END) != 1 or shell.count(SKINS_MARK) != 1:
         raise SystemExit(f"src/shell.html needs exactly one words block and one {SKINS_MARK}")
-    scripts = ["engine.js", "selftest.js"] + [os.path.join("skins", s + ".js") for s in SKINS]
+    scripts = ["engine.js", "selftest.js", "meshes.js"] + [os.path.join("skins", s + ".js") for s in SKINS]
     js = {name: guarded(name, read(name), "</script") for name in scripts}
-    pig = os.path.join("skins", "b-3d.js")
-    skin_b = os.path.join("skins", "b.js")
-    js[skin_b] = guarded(pig, read(pig), "</script") + js[skin_b]
-    parts = [f"<script>\n{js['engine.js']}{js['selftest.js']}</script>"]
+    for s in ("b", "c"):
+        model = os.path.join("skins", s + "-3d.js")
+        skin = os.path.join("skins", s + ".js")
+        js[skin] = guarded(model, read(model), "</script") + js[skin]
+    parts = [f"<script>\n{js['engine.js']}{js['selftest.js']}{js['meshes.js']}</script>"]
     for s in SKINS:
         css = guarded(f"skins/{s}.css", read("skins", s + ".css"), "</style")
         html = guarded(f"skins/{s}.html", read("skins", s + ".html"), "</template")
