@@ -33,6 +33,14 @@ function pigMeshes(gl){
     flat in vec4 colour;
     uniform bool clipFloor;
     out vec4 pixel;
+    vec3 roan(vec2 p){
+      vec2 tuft=vec2(9.*p.x-4.*p.y,5.*p.y+2.*p.x);
+      tuft.x+=.42*sin(floor(tuft.y)*13.);
+      vec2 cell=floor(tuft);
+      float tint=fract(dot(cell,vec2(.63,.37))+.4*sin(cell.x*cell.y));
+      float fleck=1.-smoothstep(.18,.45,length(fract(tuft)-.5));
+      return vec3(.37,.37,.41)+fleck*(tint-.4)*.75;
+    }
     void main(){
       if(clipFloor && point.y<0.) discard;
       vec3 N=normalize(n);
@@ -45,13 +53,7 @@ function pigMeshes(gl){
         float edge=.027*sin(23.*y+7.*x);
         if(finish==1){
           float mark=length((local.xy-vec2(-.58,.45))*vec2(2.04,1.4));
-          vec2 tuft=vec2(9.*x-4.*y,5.*y+2.*x);
-          tuft.x+=.42*sin(floor(tuft.y)*13.);
-          vec2 cell=floor(tuft);
-          float tint=fract(dot(cell,vec2(.63,.37))+.4*sin(cell.x*cell.y));
-          float fleck=1.-smoothstep(.18,.45,length(fract(tuft)-.5));
-          vec3 roan=vec3(.37,.37,.41)+fleck*(tint-.4)*.75;
-          base=mix(roan,base,smoothstep(.96,1.02,mark+edge));
+          base=mix(roan(local.xy),base,smoothstep(.96,1.02,mark+edge));
         }else{
           float blaze=.07+.39*(1.-smoothstep(-.38,.58,y))+.5*edge;
           float cheek=abs(x)-blaze-.36*(1.-smoothstep(-.32,-.12,y));
@@ -62,7 +64,7 @@ function pigMeshes(gl){
       }
       if(finish==5 || finish==6){
         float back=-local.z+.035*sin(9.*local.y+3.*local.x);
-        if(finish==5) base=mix(base,vec3(.2,.18,.22),smoothstep(.34,.39,back));
+        if(finish==5) base=mix(base,roan(local.zy*1.6),smoothstep(.34,.39,back));
         else base=mix(base,ginger,smoothstep(.18,.23,abs(back-.09)));
       }
       if(finish==3){
@@ -229,6 +231,13 @@ function pigPlacement(pos,hoist,sway,pan){
   return {walking,scale,x,y};
 }
 
+function pigBuddyPlacement({e,f}){
+  // The yard camera centres the hay farther left than the SVG does.
+  if(f) return {x:261+(e-288)*.65,y:-f,z:6,scale:.85};
+  const scale=.76*Math.min(1,Math.max(0,(e-47)/31));
+  return {x:80+(e-86)*.85,y:0,z:8+(e-86)*.8,scale};
+}
+
 function pigDiorama(gl,backdrop){
   const {ball,box,shadow,group,render,dispose}=pigMeshes(gl);
   const {sin,cos,PI,abs,max,min}=Math;
@@ -273,7 +282,7 @@ function pigDiorama(gl,backdrop){
         const ear=pepper?0xffb7c2:s<0?0x56332d:0xad622e;
         group(s*30,22,-1,()=>{
           ball(ear,0,0,0,14,12,7);
-          ball(pepper?0x48444e:0x57352e,0,8,1,10.5,4.8,5);
+          if(!pepper||s>0) ball(pepper?0x48444e:0x57352e,0,8,1,10.5,4.8,5);
           ball(0xee9ea8,0,-1,4,10.7,8.1,4.3);
           ball(0xffbabc,0,1,6,6,4,2.6);
         },s*(-.62-(calm?0:twitch*.32)-nap*.44));
@@ -373,7 +382,7 @@ function pigDiorama(gl,backdrop){
     for(const s of sides) ball(leaf,s*3,9,0,6,2.5,3,s*.46);
   }
   function landing(frame){
-    const {hay,friend,hero,buddy}=frame;
+    const {hay,hero}=frame;
     shadow(0,0,32,112,84);
     group(0,0,-18,()=>{
       ball(0xe6ae41,0,6,0,94,49,35);
@@ -382,9 +391,6 @@ function pigDiorama(gl,backdrop){
         ball(i%2?0xf4c859:0xffda6f,x,y,0,6,17,6,-x*.014);
       }
     },0,0,0,hay.a,hay.d,1);
-    if(friend>.01) group(-74,(friend-1)*76,6,()=>{
-      pig(buddy.kind,{mood:"joy"},true,pigIdle(0,true,true),0,frame.calm);
-    },0,.3,0,.85);
     group(0,0,66,()=>{
       ball(0xffcc56,0,3,0,99,27,34);
       for(let i=0;i<30;i++){
@@ -678,14 +684,12 @@ function pigDiorama(gl,backdrop){
       pig(hero.kind,hero,false,idle,look,calm,1-walking+pan);
     },-Math.atan2(hop.b,hop.a),lifting?0:-.13+.36*sin(walking*PI),0,
       scale*squash.a,scale*squash.d*frame.opacity,scale);
-    if(pan<.55){
-      const b=frame.buddyX, bx=80+(b-86)*.85, bz=8+(b-86)*.8, k=.76*min(1,max(0,(b-47)/31));
-      if(k>.02){
-        shadow(bx,0,bz,39,32);
-        group(bx,-frame.buddyHop.f,bz,()=>{
-          pig(buddy.kind,buddy,true,pigIdle(age,true,calm||!rest),look,calm);
-        },-Math.atan2(frame.buddyHop.b,frame.buddyHop.a),.33,0,k*frame.buddySq.a,k*frame.buddySq.d,k);
-      }
+    const b=pigBuddyPlacement(frame.buddyPos);
+    if(b.scale>.02&&frame.buddyOpacity>.01&&b.y+440*pan<270){
+      shadow(b.x,frame.buddyPos.f?-440:0,b.z,39,32);
+      group(b.x,b.y-frame.buddyHop.f,b.z,()=>{
+        pig(buddy.kind,buddy,true,pigIdle(age,true,calm||!rest),look,calm);
+      },-Math.atan2(frame.buddyHop.b,frame.buddyHop.a),.33,0,b.scale*frame.buddySq.a,b.scale*frame.buddySq.d*frame.buddyOpacity,b.scale);
     }
   }
   let cached="";
