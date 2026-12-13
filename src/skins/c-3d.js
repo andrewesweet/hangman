@@ -1,19 +1,22 @@
 "use strict";
 
-/* Four player heights across, with room for the ball behind the line. */
-const ARCADE_GOAL={halfWidth:9.6,height:6.6,depth:3.5};
+/* A 3:1 goal with the keeper just over half as tall as the crossbar. */
+const ARCADE_GOAL={halfWidth:12.5,height:8.3,depth:4.5};
 
 /* Keep the pitch's left and right. Turn in from the touchline near either
    end so the keeper, goal mouth and last pass fit in the same shot. */
-function arcadeCamera([x,y,z]){
+function arcadeCamera([x,y,z],secondsToGoal=Infinity,arsenalScored=false){
   const nearGoal=Math.max(0,Math.abs(x-52.5)-34);
   // Hold the whole mouth below the banner as the ball goes to either post.
-  const pan=nearGoal*.65;
+  const pan=nearGoal*.7;
+  // Turn during the last pass so even a long shot starts with both posts in view.
+  const aim=secondsToGoal>0?Math.max(0,Math.min(1,2-secondsToGoal)):0;
+  const maxTurn=1.05, turn=Math.max(-maxTurn,Math.min(maxTurn,(52.5-x)*.02));
   return {
-    x:Math.max(9,Math.min(96,x)),
-    y:Math.max(10,Math.min(59,y+Math.max(-pan,Math.min(pan,31-y)))),
-    turn:Math.max(-.85,Math.min(.85,(52.5-x)*.02)),
-    lift:z*.45+.27*nearGoal
+    x:Math.max(6,Math.min(99,x)),
+    y:Math.max(10,Math.min(59,y+Math.max(-pan,Math.min(pan,34-y)))),
+    turn:turn+((arsenalScored?maxTurn:-maxTurn)-turn)*aim,
+    lift:Math.max(z*.45+.47*nearGoal,5*aim)
   };
 }
 
@@ -106,10 +109,10 @@ function arcadeStadium(gl){
   }
   function ground(ripple,conceded){
     add(flat,0,52.5,-.5,34,65,.5,52,0,0,0,1);
-    add(flat,0,52.5,12,-6,65,12,1,0,0,0,2);
+    add(flat,0,52.5,16,-6,65,16,1,0,0,0,2);
     for(const s of sides){
       const x=52.5+s*52.5;
-      add(flat,0,x+s*7,12,34,1,12,41,0,0,0,2);
+      add(flat,0,x+s*7,16,34,1,16,41,0,0,0,2);
       const {halfWidth:w,height:h,depth:d}=ARCADE_GOAL, back=x+s*(d+(s===conceded?ripple:0));
       const net=0xacf3fa;
       for(const z of [34-w,34+w]){
@@ -200,14 +203,14 @@ function arcadeStadium(gl){
     // canvas size can change that frame.
     if(scene.reduced && settled===scene.busyUntil) return;
     settled=scene.reduced?scene.busyUntil:null;
-    const target=arcadeCamera(b);
+    const arsenalScored=scene.conceded===scene.city;
+    const target=arcadeCamera(b,scene.netHit-t,arsenalScored);
     if(!view||scene.reduced) view=target;
     else for(const key in view) view[key]+=(target[key]-view[key])*(1-Math.exp(-9*dt));
     const q=scene.reduced?-1:t-scene.netHit;
     const kick=q>=0&&q<.4 ? .6*Math.exp(-q*8):0;
     gl.uniform4f(camera,view.x+kick*sin(q*55),view.y,view.turn,view.lift+kick*cos(q*50));
     gl.uniform1f(aspect,w/h);
-    const arsenalScored=scene.conceded===scene.city;
     ground(kick,arsenalScored?-1:1);
     for(const a of scene.actors) player(a,a===owner);
     if(!scene.reduced && !owner){

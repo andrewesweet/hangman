@@ -122,7 +122,7 @@
   .stadium.in3d .banner small{ white-space:normal; text-align:center; letter-spacing:.05em; }
   .stadium.in3d .banner.show{ width:max-content; max-width:94%; }
   @container (max-height:200px){
-    .stadium.in3d .banner{ top:82%; gap:6px; flex-direction:row; }
+    .stadium.in3d .banner{ top:36%; padding:1px 6px; gap:6px; flex-direction:row; }
     .stadium.in3d .banner b{ font-size:1rem; }
     .stadium.in3d .banner small{ font-size:.61rem; }
   }
