@@ -58,10 +58,14 @@ Hangman.selftest.pure = function(t){
       return [Math.round(x+camera.x),y+camera.y,scale];
     }), [[80,0,.76],[44,0,0],[-53,0,.85],[56,0,.85],[121,0,.85],[165,-4,.85]]);
 
-  t("Arcade run: both goals stay in view from inside the pitch", () => {
+  t("Arcade run: frame each goal from inside the pitch without panning between posts", () => {
     const left = arcadeCamera([-2, 34, 0]), right = arcadeCamera([107, 34, 0]);
     return left.x > 0 && left.x < 16.5 && right.x === 105 - left.x &&
-      left.turn > 0 && right.turn === -left.turn;
+      left.turn > 0 && right.turn === -left.turn &&
+      [-1, 1].every(side => {
+        const y = 34 + side * (ARCADE_GOAL.halfWidth - 1.1);
+        return arcadeCamera([-2, y, 0]).y === left.y && arcadeCamera([107, y, 0]).y === right.y;
+      });
   });
   t("Arcade run: follow a lofted pass without losing sight of the pitch", () => {
     const {x,y,lift} = arcadeCamera([51, 35, 12]);

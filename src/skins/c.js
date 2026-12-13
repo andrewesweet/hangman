@@ -1390,7 +1390,7 @@ Hangman.skin("c", {name: "Arcade run", title: "Arcade Run — Hangman", theme: "
       try {
         gl = canvas.getContext("webgl2", {antialias:true, powerPreference:"low-power"});
         if (!gl) throw Error("No WebGL2");
-        show(arcadeStadium(gl, {width:GOAL_HW, height:GOAL_H, depth:GOAL_D}));
+        show(arcadeStadium(gl));
       } catch {
         dispose();
         display3d.hidden = true;

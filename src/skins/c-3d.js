@@ -1,18 +1,23 @@
 "use strict";
 
+/* Four player heights across, with room for the ball behind the line. */
+const ARCADE_GOAL={halfWidth:9.6,height:6.6,depth:3.5};
+
 /* Keep the pitch's left and right. Turn in from the touchline near either
    end so the keeper, goal mouth and last pass fit in the same shot. */
 function arcadeCamera([x,y,z]){
   const nearGoal=Math.max(0,Math.abs(x-52.5)-34);
+  // Hold the whole mouth below the banner as the ball goes to either post.
+  const pan=nearGoal*.65;
   return {
-    x:Math.max(13,Math.min(92,x)),
-    y:Math.max(10,Math.min(59,y-.22*nearGoal)),
-    turn:Math.max(-.64,Math.min(.64,(52.5-x)*.016)),
-    lift:z*.45
+    x:Math.max(9,Math.min(96,x)),
+    y:Math.max(10,Math.min(59,y+Math.max(-pan,Math.min(pan,31-y)))),
+    turn:Math.max(-.85,Math.min(.85,(52.5-x)*.02)),
+    lift:z*.45+.27*nearGoal
   };
 }
 
-function arcadeStadium(gl,goal){
+function arcadeStadium(gl){
   const {program,block,sphere,group,add,render,dispose}=sceneMeshes(gl,`
     uniform vec4 camera;
     uniform float aspect;
@@ -39,7 +44,7 @@ function arcadeStadium(gl,goal){
       float line=min(q.x,abs(length(q)-9.15));
       line=min(line,boxLine(q,vec2(52.5,34.)));
       line=min(line,boxLine(end,vec2(16.5,20.16)));
-      line=min(line,boxLine(end,vec2(5.5,9.16)));
+      line=min(line,boxLine(end,vec2(5.5,${ARCADE_GOAL.halfWidth+5.5})));
       float spot=length(end-vec2(11.,0.));
       if(end.x>16.5) line=min(line,abs(spot-9.15));
       line=min(line,min(spot,length(q))-.32);
@@ -105,7 +110,7 @@ function arcadeStadium(gl,goal){
     for(const s of sides){
       const x=52.5+s*52.5;
       add(flat,0,x+s*7,12,34,1,12,41,0,0,0,2);
-      const {width:w,height:h,depth:d}=goal, back=x+s*(d+(s===conceded?ripple:0));
+      const {halfWidth:w,height:h,depth:d}=ARCADE_GOAL, back=x+s*(d+(s===conceded?ripple:0));
       const net=0xacf3fa;
       for(const z of [34-w,34+w]){
         bar(white,x,h/2,z,.19,h/2,.19);
@@ -113,8 +118,12 @@ function arcadeStadium(gl,goal){
         bar(net,back,h/2,z,.09,h/2,.09);
       }
       bar(white,x,h,34,.19,.19,w+.19);
-      for(let i=-3;i<=3;i++) bar(net,back,h/2,34+w*i/4,.055,h/2,.055);
-      for(let i=1;i<=5;i++) bar(net,back,h*i/5,34,.055,.055,w);
+      for(let i=-7;i<=7;i++){
+        const z=34+w*i/8;
+        bar(net,back,h/2,z,.055,h/2,.055);
+        if(i%2===0) bar(net,(x+back)/2,h,z,abs(back-x)/2,.055,.055);
+      }
+      for(let i=1;i<=6;i++) bar(net,back,h*i/6,34,.055,.055,w);
       for(const z of [0,68]){
         bar(white,x,1.65,z,.085,1.65,.085);
         bar(gold,x+.68*s,2.9,z,.72,.46,.1);
@@ -169,7 +178,7 @@ function arcadeStadium(gl,goal){
     for(let i=0;i<72;i++){
       const speed=5+i%11, a=i*2.4, h=2+q*(14+i%7)-15*q*q;
       if(h>0) bar(colours[i%3],
-        x+(arsenal?1:-1)*speed*q,h,34+sin(a)*q*18,.18,.46,.14,a+q*9);
+        x+(arsenal?1:-1)*speed*q,h,34+sin(a)*q*2.5*ARCADE_GOAL.halfWidth,.18,.46,.14,a+q*9);
     }
   }
   const canvas=gl.canvas;
