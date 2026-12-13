@@ -58,6 +58,16 @@ Hangman.selftest.pure = function(t){
       return [Math.round(x+camera.x),y+camera.y,scale];
     }), [[80,0,.76],[44,0,0],[-53,0,.85],[56,0,.85],[121,0,.85],[165,-4,.85]]);
 
+  t("Arcade run: both goals stay in view from inside the pitch", () => {
+    const left = arcadeCamera([-2, 34, 0]), right = arcadeCamera([107, 34, 0]);
+    return left.x > 0 && left.x < 16.5 && right.x === 105 - left.x &&
+      left.turn > 0 && right.turn === -left.turn;
+  });
+  t("Arcade run: follow a lofted pass without losing sight of the pitch", () => {
+    const {x,y,lift} = arcadeCamera([51, 35, 12]);
+    return x === 51 && y === 35 && lift > 0 && lift < 12;
+  });
+
   /* word data adapter */
   const fx = P.parseWords({version: 1, categories: [
     {id: "birds", name: "Birds", words: [
@@ -240,6 +250,18 @@ Hangman.selftest.skins = function(t){
     const hit = letters(g)[0], miss = misses(g)[0];
     H.guess(hit); H.guess(miss);
     t(id + ": right and wrong guesses mark the keys", () => [key(hit).classList.contains("right"), key(miss).classList.contains("wrong"), key(hit).disabled, key(miss).disabled], [true, true, true, true]);
+    if (id === "c"){
+      const button = document.getElementById("pitch3d");
+      const view = () => [button.getAttribute("aria-pressed"), !!H.root.querySelector(".stadium canvas"),
+        H.store.get("hangman-c:3d"), H.game === g, key(hit).disabled, key(miss).disabled];
+      t("Arcade run: 2D by default", () => button.getAttribute("aria-pressed"), "false");
+      if (!button.hidden){
+        button.click();
+        t("Arcade run: 3D keeps the word and guesses", view, ["true", true, true, true, true, true]);
+        button.click();
+        t("Arcade run: back to 2D mid-match", view, ["false", false, false, true, true, true]);
+      }
+    }
     const before = Object.assign({}, H.stats);
     letters(g).forEach(H.guess);
     t(id + ": win", () => [g.won, H.stats.won - before.won, H.keysEl.querySelectorAll(".key:not(:disabled)").length], [true, 1, 0]);

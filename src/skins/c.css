@@ -91,6 +91,14 @@
   .icon-btn svg{ width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
   .icon-btn:active{ transform:scale(.94); }
   .icon-btn[aria-pressed="true"]{ border-color:var(--pink); color:var(--pink-soft); }
+  #pitch3d{ font-weight:900; font-style:italic; }
+  #pitch3d[aria-pressed="true"]{ background:var(--pink); color:white; box-shadow:0 0 14px #ff2e8866; }
+  @media (max-width:400px){
+    .icon-btns{ gap:4px; }
+    .icon-btn{ width:clamp(36px,11vw,44px); }
+    .brand h1{ font-size:5.5vw; }
+    .brand p{ font-size:2.55vw; letter-spacing:.09em; }
+  }
   /* ---------- stadium ---------- */
   .stagebox{
     flex:0 1 calc((min(100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px), 480px) - 28px) * .665);
@@ -108,7 +116,17 @@
     background:#05010d;
     box-shadow:0 0 0 1px rgba(255,46,136,.4), 0 14px 34px -12px rgba(255,46,136,.55), 0 2px 0 rgba(255,255,255,.04) inset;
   }
-  .stadium svg{ position:absolute; inset:0; width:100%; height:100%; display:block; }
+  .stadium.in3d{ width:100%; }
+  .stadium.in3d svg{ opacity:0; }
+  .stadium.in3d .banner{ top:33%; padding:4px 10px; }
+  .stadium.in3d .banner small{ white-space:normal; text-align:center; letter-spacing:.05em; }
+  .stadium.in3d .banner.show{ width:max-content; max-width:94%; }
+  @container (max-height:200px){
+    .stadium.in3d .banner{ top:82%; gap:6px; flex-direction:row; }
+    .stadium.in3d .banner b{ font-size:1rem; }
+    .stadium.in3d .banner small{ font-size:.61rem; }
+  }
+  .stadium svg, .stadium canvas{ position:absolute; inset:0; width:100%; height:100%; display:block; }
   /* own layer: moving players never repaint the static pitch underneath */
   #pitchFg{ will-change:transform; }
   .hud{

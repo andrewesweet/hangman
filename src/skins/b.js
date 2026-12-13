@@ -974,7 +974,7 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
       update();
     }catch{ fallback(); }
   }
-  display3d.hidden=!pigSupports3D();
+  display3d.hidden=!sceneSupports3D();
   display3d.addEventListener("click",()=>{
     if(theatre) theatre.dispose(); else openDiorama();
     ctx.store.set(STORE_3D,!!theatre);

@@ -534,7 +534,8 @@ Hangman.skin("c", {name: "Arcade run", title: "Arcade Run — Hangman", theme: "
     if (!scene.reduced) return;
     const skip = scene.busyUntil - now() + 0.02;
     if (skip > 0) scene.clockOffset += skip;
-    if (scene.fg.animate) scene.fg.animate([{ opacity:0.15 }, { opacity:1 }], { duration:320, easing:"ease" });
+    const layer = match3d ? match3d.canvas : scene.fg;
+    if (layer.animate) layer.animate([{ opacity:0.15 }, { opacity:1 }], { duration:320, easing:"ease" });
   }
   /* ---- choreography: the ebb and flow of a word ---- */
   const RUN_DELAY = [0.34, 0.22, 0.26, 0.26, 0.22, 0.14, 0.08, 0.08, 0, 0, 0];
@@ -801,7 +802,10 @@ Hangman.skin("c", {name: "Arcade run", title: "Arcade Run — Hangman", theme: "
     scene.order.forEach(function(a){ scene.layer.appendChild(a.root || B.el); });
     const mq = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
     scene.reduced = !!(mq && mq.matches);
-    if (mq && mq.addEventListener) ctx.on(mq, "change", function(){ scene.reduced = mq.matches; });
+    if (mq && mq.addEventListener) ctx.on(mq, "change", function(){
+      scene.reduced = mq.matches;
+      afterScript();
+    });
     requestAnimationFrame(frame);
   }
   function fxPose(a, t, pose){
@@ -846,22 +850,34 @@ Hangman.skin("c", {name: "Arcade run", title: "Arcade Run — Hangman", theme: "
       a.phase += speed * dt * 2.2;
       const pose = { rot:clamp(s.vx * 2.2, -14, 14), hop:Math.abs(Math.sin(a.phase)) * 1.4 * Math.min(1, speed / 3.5) };
       fxPose(a, t, pose);
+      a.speed = speed;
+      if (match3d){
+        a.x = s.x; a.y = s.y; a.pose = pose;
+        continue;
+      }
       const p = project(s.x, s.y, 0);
       const tr = "translate(" + f1(p[0]) + " " + f1(p[1]) + ") scale(" + (p[2] / K_NEAR).toFixed(3) + ")";
       if (tr !== a.tr){ a.root.setAttribute("transform", tr); a.tr = tr; }
       const br = "rotate(" + f1(pose.rot) + ") translate(0 " + (-pose.hop).toFixed(2) + ")";
       if (br !== a.br){ a.body.setAttribute("transform", br); a.br = br; }
-      a.sy = s.y; a.speed = speed;
+      a.sy = s.y;
     }
     /* ball, its shadow and the carrier ring */
     const e = ballEventAt(t);
     const b = ballAt(t);
     if (e.kind === "own" && e.who.speed > 0.4) b[0] += e.who.dir * 0.45 * Math.abs(Math.sin(e.who.phase));
+    const owner = e.kind === "own" && (!e.from || t - e.t > 0.14) ? e.who : null;
+    if (match3d){
+      match3d.draw(scene, b, owner, t, dt, ballAt);
+    } else drawSVG(b, owner, t, dt);
+    if (t > shuffleAt) idleShuffle(t);
+    requestAnimationFrame(frame);
+  }
+  function drawSVG(b, owner, t, dt){
     const gp = project(b[0], b[1], 0), bp = project(b[0], b[1], b[2]), bs = gp[2] / K_NEAR;
     B.shadow.setAttribute("transform", "translate(" + f1(gp[0]) + " " + f1(gp[1]) + ") scale(" + (bs * (1 - Math.min(0.5, b[2] / 12))).toFixed(3) + ")");
     B.el.setAttribute("transform", "translate(" + f1(bp[0]) + " " + f1(bp[1] - 2.3 * bs) + ") scale(" + bs.toFixed(3) + ")");
     B.sy = b[1] + 0.05;
-    const owner = e.kind === "own" && (!e.from || t - e.t > 0.14) ? e.who : null;
     B.ringO += ((owner ? 0.9 : 0) - B.ringO) * Math.min(1, dt * 10);
     if (owner){
       const o = project(owner.segs[0] ? evalSeg(owner.segs[0], t).x : 0, owner.sy, 0);
@@ -883,8 +899,6 @@ Hangman.skin("c", {name: "Arcade run", title: "Arcade Run — Hangman", theme: "
         sorted.forEach(function(x){ scene.layer.appendChild(x.root || B.el); });
       }
     }
-    if (t > shuffleAt) idleShuffle(t);
-    requestAnimationFrame(frame);
   }
   /* players holding shape keep adjusting, so nobody stands frozen */
   function idleShuffle(t){
@@ -1344,9 +1358,61 @@ Hangman.skin("c", {name: "Arcade run", title: "Arcade Run — Hangman", theme: "
     t("tile size: falls back to the smallest tile", tileSize([14, 14, 14], 200, 40), 20);
   }
 
+  /* The same match clock runs through a toggle, a lost context or a restore. */
+  const display3d = $("pitch3d"), STORE_3D = "hangman-c:3d";
+  let match3d = null, close3d = null;
+  function open3d(){
+    const stadium = scene.fg.parentElement, canvas = document.createElement("canvas");
+    canvas.setAttribute("aria-hidden", "true");
+    const observer = new MutationObserver(() => { if (!stadium.isConnected) dispose(); });
+    let gl;
+    function show(model){
+      match3d = model;
+      canvas.hidden = !model;
+      stadium.classList.toggle("in3d", !!model);
+      display3d.setAttribute("aria-pressed", String(!!model));
+    }
+    function dispose(){
+      observer.disconnect();
+      canvas.removeEventListener("webglcontextlost", lost);
+      canvas.removeEventListener("webglcontextrestored", restore);
+      match3d?.dispose();
+      gl?.getExtension("WEBGL_lose_context")?.loseContext();
+      canvas.remove();
+      show(null);
+      close3d = null;
+    }
+    function lost(e){
+      e.preventDefault();
+      show(null);
+    }
+    function restore(){
+      try {
+        gl = canvas.getContext("webgl2", {antialias:true, powerPreference:"low-power"});
+        if (!gl) throw Error("No WebGL2");
+        show(arcadeStadium(gl, {width:GOAL_HW, height:GOAL_H, depth:GOAL_D}));
+      } catch {
+        dispose();
+        display3d.hidden = true;
+      }
+    }
+    close3d = dispose;
+    observer.observe(root, {childList:true});
+    canvas.addEventListener("webglcontextlost", lost);
+    canvas.addEventListener("webglcontextrestored", restore);
+    scene.fg.after(canvas);
+    restore();
+  }
+
   /* ================= boot ================= */
   buildPitch($("pitchBg"));
   buildScene();
+  display3d.hidden = !sceneSupports3D();
+  display3d.addEventListener("click", () => {
+    if (close3d) close3d(); else open3d();
+    ctx.store.set(STORE_3D, !!close3d);
+  });
+  if (!display3d.hidden && ctx.store.get(STORE_3D) === true) open3d();
   ctx.keyboard(keysEl);
   syncSoundBtn();
 

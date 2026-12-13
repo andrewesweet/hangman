@@ -627,6 +627,16 @@ Hangman.selftest.pure = function(t){
       return [Math.round(x+camera.x),y+camera.y,scale];
     }), [[80,0,.76],[44,0,0],[-53,0,.85],[56,0,.85],[121,0,.85],[165,-4,.85]]);
 
+  t("Arcade run: both goals stay in view from inside the pitch", () => {
+    const left = arcadeCamera([-2, 34, 0]), right = arcadeCamera([107, 34, 0]);
+    return left.x > 0 && left.x < 16.5 && right.x === 105 - left.x &&
+      left.turn > 0 && right.turn === -left.turn;
+  });
+  t("Arcade run: follow a lofted pass without losing sight of the pitch", () => {
+    const {x,y,lift} = arcadeCamera([51, 35, 12]);
+    return x === 51 && y === 35 && lift > 0 && lift < 12;
+  });
+
   /* word data adapter */
   const fx = P.parseWords({version: 1, categories: [
     {id: "birds", name: "Birds", words: [
@@ -809,6 +819,18 @@ Hangman.selftest.skins = function(t){
     const hit = letters(g)[0], miss = misses(g)[0];
     H.guess(hit); H.guess(miss);
     t(id + ": right and wrong guesses mark the keys", () => [key(hit).classList.contains("right"), key(miss).classList.contains("wrong"), key(hit).disabled, key(miss).disabled], [true, true, true, true]);
+    if (id === "c"){
+      const button = document.getElementById("pitch3d");
+      const view = () => [button.getAttribute("aria-pressed"), !!H.root.querySelector(".stadium canvas"),
+        H.store.get("hangman-c:3d"), H.game === g, key(hit).disabled, key(miss).disabled];
+      t("Arcade run: 2D by default", () => button.getAttribute("aria-pressed"), "false");
+      if (!button.hidden){
+        button.click();
+        t("Arcade run: 3D keeps the word and guesses", view, ["true", true, true, true, true, true]);
+        button.click();
+        t("Arcade run: back to 2D mid-match", view, ["false", false, false, true, true, true]);
+      }
+    }
     const before = Object.assign({}, H.stats);
     letters(g).forEach(H.guess);
     t(id + ": win", () => [g.won, H.stats.won - before.won, H.keysEl.querySelectorAll(".key:not(:disabled)").length], [true, 1, 0]);
@@ -828,6 +850,171 @@ Hangman.selftest.skins = function(t){
   H.setSettings(Object.assign({}, H.settings, {lives: 6}));
   freshWord();
 };
+"use strict";
+
+/* Each look supplies a projection and a fragment shader. Instances carry a
+   model matrix, RGB and a material number, batched by mesh in creation order. */
+function sceneMeshes(gl,projection,fragment){
+  const program=gl.createProgram();
+  function shader(type,source){
+    const s=gl.createShader(type);
+    gl.shaderSource(s,"#version 300 es\n"+source);
+    gl.compileShader(s);
+    gl.attachShader(program,s);
+    gl.deleteShader(s);
+  }
+  shader(gl.VERTEX_SHADER,`
+    layout(location=0) in vec3 vertex;
+    layout(location=1) in vec3 normal;
+    layout(location=2) in mat4 model;
+    layout(location=6) in vec4 paint;
+    out vec3 point, local, n;
+    flat out vec4 colour;
+    ${projection}
+    void main(){
+      vec3 a=model[0].xyz, b=model[1].xyz, c=model[2].xyz;
+      n=normalize(mat3(cross(b,c),cross(c,a),cross(a,b))*normal);
+      colour=paint;
+      local=vertex;
+      point=(model*vec4(vertex,1.)).xyz;
+      gl_Position=project(point);
+    }`);
+  shader(gl.FRAGMENT_SHADER,`
+    precision highp float;
+    in vec3 point, local, n;
+    flat in vec4 colour;
+    out vec4 pixel;
+    ${fragment}`);
+  gl.linkProgram(program);
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  gl.enable(gl.DEPTH_TEST);
+  gl.enable(gl.CULL_FACE);
+  gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+
+  const meshes=[], buffers=[];
+  function buffer(target,data,usage=gl.STATIC_DRAW){
+    const b=gl.createBuffer();
+    buffers.push(b);
+    gl.bindBuffer(target,b);
+    gl.bufferData(target,data,usage);
+    return b;
+  }
+  function attribute(index,count,stride,offset,divisor){
+    gl.enableVertexAttribArray(index);
+    gl.vertexAttribPointer(index,count,gl.FLOAT,false,stride*4,offset*4);
+    gl.vertexAttribDivisor(index,divisor);
+  }
+  function mesh(vertices,indices,limit){
+    const vao=gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    buffer(gl.ARRAY_BUFFER,new Float32Array(vertices));
+    attribute(0,3,6,0,0); attribute(1,3,6,3,0);
+    buffer(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(indices));
+    const data=new Float32Array(limit*20);
+    const instances=buffer(gl.ARRAY_BUFFER,data.byteLength,gl.DYNAMIC_DRAW);
+    for(let i=0;i<5;i++) attribute(2+i,4,20,i*4,1);
+    const batch={vao,instances,data,count:0,size:indices.length};
+    meshes.push(batch);
+    return batch;
+  }
+  function sphere(sides,rings,limit,blend=false){
+    const v=[],f=[];
+    for(let j=0;j<=rings;j++){
+      const a=Math.PI*(j/rings-.5), y=Math.sin(a), r=Math.cos(a);
+      for(let i=0;i<sides;i++){
+        const b=2*Math.PI*i/sides, x=r*Math.sin(b), z=r*Math.cos(b);
+        v.push(x,y,z,x,y,z);
+        const p=j*sides+i,q=j*sides+(i+1)%sides;
+        if(j<rings) f.push(p,q,p+sides,q,q+sides,p+sides);
+      }
+    }
+    const batch=mesh(v,f,limit);
+    batch.blend=blend;
+    return batch;
+  }
+  function block(limit,bevel=.17){
+    const v=[],f=[];
+    const steps=bevel?[-1,bevel-1,1-bevel,1]:[-1,1], row=steps.length;
+    for(let axis=0;axis<3;axis++) for(const s of [-1,1]){
+      const start=v.length/6;
+      for(const y of steps) for(const x of steps){
+        const p=[x,y,s], n=[bevel&&Math.abs(x)===1?x:0,bevel&&Math.abs(y)===1?y:0,s];
+        const len=Math.hypot(...n);
+        for(let k=0;k<3;k++) if(n[k]) p[k]=n[k]*(1-bevel+bevel/len);
+        for(const a of [p,n]) v.push(a[axis],a[(axis+1)%3],a[(axis+2)%3]);
+      }
+      for(let j=0;j<row-1;j++) for(let i=0;i<row-1;i++){
+        const k=start+j*row+i;
+        if(s===1) f.push(k,k+1,k+row,k+row,k+1,k+row+1);
+        else f.push(k,k+row,k+1,k+row,k+row+1,k+1);
+      }
+    }
+    return mesh(v,f,limit);
+  }
+  let parent=[1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1];
+  const {sin,cos}=Math;
+  function transform(m,i,x,y,z,w,h,d,roll,yaw,pitch){
+    const a=cos(roll), b=sin(roll), c=cos(yaw), s=sin(yaw), u=cos(pitch), v=sin(pitch);
+    for(let j=0;j<3;j++){
+      const X=parent[j],Y=parent[j+4],Z=parent[j+8];
+      const right=c*X-s*Z, front=s*X+c*Z, up=u*Y+v*front;
+      m[i+j]=w*(a*right+b*up);
+      m[i+j+4]=h*(a*up-b*right);
+      m[i+j+8]=d*(u*front-v*Y);
+      m[i+j+12]=parent[12+j]+x*X+y*Y+z*Z;
+    }
+    m[i+15]=1;
+  }
+  function group(x,y,z,draw,roll=0,yaw=0,pitch=0,w=1,h=w,d=w){
+    const prev=parent, next=[];
+    transform(next,0,x,y,z,w,h,d,roll,yaw,pitch);
+    parent=next; draw(); parent=prev;
+  }
+  function add(batch,col,x,y,z,w,h,d,roll=0,yaw=0,pitch=0,finish=0){
+    const m=batch.data,i=batch.count++*20;
+    transform(m,i,x,y,z,w,h,d,roll,yaw,pitch);
+    m[i+16]=(col>>16)/255;
+    m[i+17]=((col>>8)&255)/255;
+    m[i+18]=(col&255)/255;
+    m[i+19]=finish;
+  }
+  function render(){
+    gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight);
+    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    for(const b of meshes){
+      if(!b.count) continue;
+      if(b.blend) gl.enable(gl.BLEND);
+      gl.bindVertexArray(b.vao);
+      gl.bindBuffer(gl.ARRAY_BUFFER,b.instances);
+      gl.bufferSubData(gl.ARRAY_BUFFER,0,b.data,0,b.count*20);
+      gl.drawElementsInstanced(gl.TRIANGLES,b.size,gl.UNSIGNED_SHORT,0,b.count);
+      b.count=0;
+    }
+    gl.disable(gl.BLEND);
+  }
+  function dispose(){
+    for(const b of meshes) gl.deleteVertexArray(b.vao);
+    buffers.forEach(b=>gl.deleteBuffer(b));
+    gl.deleteProgram(program);
+  }
+  return {program,sphere,block,add,group,render,dispose};
+}
+
+// Browsers can expose WebGL2RenderingContext even with acceleration disabled.
+let sceneGLAvailable;
+function sceneSupports3D(){
+  if(sceneGLAvailable===undefined){
+    const probe=document.createElement("canvas");
+    probe.width=probe.height=1;
+    try{
+      const gl=window.WebGL2RenderingContext&&probe.getContext("webgl2",{powerPreference:"low-power"});
+      sceneGLAvailable=!!gl;
+      gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    }catch{ sceneGLAvailable=false; }
+  }
+  return sceneGLAvailable;
+}
 </script>
 <template id="skin-a"><style>
   :root{
@@ -2156,36 +2343,12 @@ input[type=range]{accent-color:var(--pink-500);width:130px;height:44px}
 /* Piggy Paradise uses a shallow orthographic view. One unit across the meadow
    is one unit of the skin's 400 × 260 viewBox. Y is up, Z towards the player. */
 function pigMeshes(gl){
-  const program=gl.createProgram();
-  function shader(type,source){
-    const s=gl.createShader(type);
-    gl.shaderSource(s,"#version 300 es\n"+source);
-    gl.compileShader(s);
-    gl.attachShader(program,s);
-    gl.deleteShader(s);
-  }
-  shader(gl.VERTEX_SHADER,`
-    layout(location=0) in vec3 vertex;
-    layout(location=1) in vec3 normal;
-    layout(location=2) in mat4 model;
-    layout(location=6) in vec4 paint;
-    out vec3 point, local, n;
-    flat out vec4 colour;
-    void main(){
-      vec3 a=model[0].xyz, b=model[1].xyz, c=model[2].xyz;
-      n=normalize(mat3(cross(b,c),cross(c,a),cross(a,b))*normal);
-      colour=paint;
-      local=vertex;
-      point=(model*vec4(vertex,1.)).xyz;
-      gl_Position=vec4(point.x/200.-1.,(point.y-.27*point.z-82.)/130.,
-                       -(point.z+.27*point.y)/1250.,1.);
-    }`);
-  shader(gl.FRAGMENT_SHADER,`
-    precision highp float;
-    in vec3 point, local, n;
-    flat in vec4 colour;
+  const {program,sphere,block,add,group,render,dispose}=sceneMeshes(gl,`
+    vec4 project(vec3 point){
+      return vec4(point.x/200.-1.,(point.y-.27*point.z-82.)/130.,
+                  -(point.z+.27*point.y)/1250.,1.);
+    }`,`
     uniform bool clipFloor;
-    out vec4 pixel;
     vec3 roan(vec2 p){
       vec2 tuft=vec2(9.*p.x-4.*p.y,5.*p.y+2.*p.x);
       tuft.x+=.42*sin(floor(tuft.y)*13.);
@@ -2236,98 +2399,7 @@ function pigMeshes(gl){
       lit+=vec3(1.,.82,.62)*(rim*.14+smoothstep(.91,1.,sun)*.045);
       pixel=vec4(lit,1.);
     }`);
-  gl.linkProgram(program);
-  if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
-  gl.useProgram(program);
-  gl.enable(gl.DEPTH_TEST);
-  gl.enable(gl.CULL_FACE);
-  gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-
-  const meshes=[], buffers=[];
-  function buffer(target,data,usage=gl.STATIC_DRAW){
-    const b=gl.createBuffer();
-    buffers.push(b);
-    gl.bindBuffer(target,b);
-    gl.bufferData(target,data,usage);
-    return b;
-  }
-  function attribute(index,count,stride,offset,divisor){
-    gl.enableVertexAttribArray(index);
-    gl.vertexAttribPointer(index,count,gl.FLOAT,false,stride*4,offset*4);
-    gl.vertexAttribDivisor(index,divisor);
-  }
-  function mesh(vertices,indices,limit){
-    const vao=gl.createVertexArray();
-    gl.bindVertexArray(vao);
-    buffer(gl.ARRAY_BUFFER,new Float32Array(vertices));
-    attribute(0,3,6,0,0); attribute(1,3,6,3,0);
-    buffer(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(indices));
-    const data=new Float32Array(limit*20);
-    const instances=buffer(gl.ARRAY_BUFFER,data.byteLength,gl.DYNAMIC_DRAW);
-    for(let i=0;i<5;i++) attribute(2+i,4,20,i*4,1);
-    const batch={vao,instances,data,count:0,size:indices.length};
-    meshes.push(batch);
-    return batch;
-  }
-  function sphere(sides,rings,limit){
-    const v=[],f=[];
-    for(let j=0;j<=rings;j++){
-      const a=Math.PI*(j/rings-.5), y=Math.sin(a), r=Math.cos(a);
-      for(let i=0;i<sides;i++){
-        const b=2*Math.PI*i/sides, x=r*Math.sin(b), z=r*Math.cos(b);
-        v.push(x,y,z,x,y,z);
-        const p=j*sides+i,q=j*sides+(i+1)%sides;
-        if(j<rings) f.push(p,q,p+sides,q,q+sides,p+sides);
-      }
-    }
-    return mesh(v,f,limit);
-  }
-  function block(){
-    const v=[],f=[];
-    for(let axis=0;axis<3;axis++) for(const s of [-1,1]){
-      const start=v.length/6;
-      for(const y of [-1,-.83,.83,1]) for(const x of [-1,-.83,.83,1]){
-        const p=[x,y,s], n=[Math.abs(x)===1?x:0,Math.abs(y)===1?y:0,s];
-        const len=Math.hypot(...n);
-        for(let k=0;k<3;k++) if(n[k]) p[k]=n[k]*(.83+.17/len);
-        for(const a of [p,n]) v.push(a[axis],a[(axis+1)%3],a[(axis+2)%3]);
-      }
-      for(let j=0;j<3;j++) for(let i=0;i<3;i++){
-        const k=start+j*4+i;
-        if(s===1) f.push(k,k+1,k+4,k+4,k+1,k+5);
-        else f.push(k,k+4,k+1,k+4,k+5,k+1);
-      }
-    }
-    return mesh(v,f,160);
-  }
-  const large=sphere(24,16,128), medium=sphere(12,8,256), small=sphere(8,5,900), cube=block(), shade=sphere(16,6,100);
-  let parent=[1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1];
-  const {sin,cos}=Math;
-  function transform(m,i,x,y,z,w,h,d,roll,yaw,pitch){
-    const a=cos(roll), b=sin(roll), c=cos(yaw), s=sin(yaw), u=cos(pitch), v=sin(pitch);
-    for(let j=0;j<3;j++){
-      const X=parent[j],Y=parent[j+4],Z=parent[j+8];
-      const right=c*X-s*Z, front=s*X+c*Z, up=u*Y+v*front;
-      m[i+j]=w*(a*right+b*up);
-      m[i+j+4]=h*(a*up-b*right);
-      m[i+j+8]=d*(u*front-v*Y);
-      m[i+j+12]=parent[12+j]+x*X+y*Y+z*Z;
-    }
-    m[i+15]=1;
-  }
-  function group(x,y,z,draw,roll=0,yaw=0,pitch=0,w=1,h=w,d=w){
-    const prev=parent, next=[];
-    transform(next,0,x,y,z,w,h,d,roll,yaw,pitch);
-    parent=next; draw(); parent=prev;
-  }
-  function add(batch,col,x,y,z,w,h,d,roll,yaw,pitch,finish){
-    const m=batch.data,i=batch.count++*20;
-    transform(m,i,x,y,z,w,h,d,roll,yaw,pitch);
-    m[i+16]=(col>>16)/255;
-    m[i+17]=((col>>8)&255)/255;
-    m[i+18]=(col&255)/255;
-    m[i+19]=finish;
-  }
+  const large=sphere(24,16,128), medium=sphere(12,8,256), small=sphere(8,5,900), cube=block(160), shade=sphere(16,6,100,true);
   function ball(col,x,y,z,w,h=w,d=w,roll=0,yaw=0,pitch=0,finish=0){
     const size=Math.max(w,h,d);
     const batch=finish===4?shade:size>=32?large:size>=9?medium:small;
@@ -2340,28 +2412,12 @@ function pigMeshes(gl){
     ball(0x4e3041,x,y+.25,z,w,.2,d,0,0,0,4);
   }
   const clipFloor=gl.getUniformLocation(program,"clipFloor");
-  function render(landed=false){
+  function draw(landed=false){
     // The cached yard has no depth buffer to hide the pig beneath the hay.
     gl.uniform1i(clipFloor,landed);
-    gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight);
-    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-    for(const b of meshes){
-      if(!b.count) continue;
-      if(b===shade) gl.enable(gl.BLEND);
-      gl.bindVertexArray(b.vao);
-      gl.bindBuffer(gl.ARRAY_BUFFER,b.instances);
-      gl.bufferSubData(gl.ARRAY_BUFFER,0,b.data,0,b.count*20);
-      gl.drawElementsInstanced(gl.TRIANGLES,b.size,gl.UNSIGNED_SHORT,0,b.count);
-      b.count=0;
-    }
-    gl.disable(gl.BLEND);
+    render();
   }
-  function dispose(){
-    for(const b of meshes) gl.deleteVertexArray(b.vao);
-    buffers.forEach(b=>gl.deleteBuffer(b));
-    gl.deleteProgram(program);
-  }
-  return {ball,box,shadow,group,render,dispose};
+  return {ball,box,shadow,group,render:draw,dispose};
 }
 
 function pigIdle(seconds,buddy,calm){
@@ -2895,21 +2951,6 @@ function pigDiorama(gl,backdrop){
     render(pan===1);
   }
   return {draw,dispose};
-}
-
-// Browsers can expose WebGL2RenderingContext even with acceleration disabled.
-let pigGLAvailable;
-function pigSupports3D(){
-  if(pigGLAvailable===undefined){
-    const probe=document.createElement("canvas");
-    probe.width=probe.height=1;
-    try{
-      const gl=window.WebGL2RenderingContext&&probe.getContext("webgl2",{powerPreference:"low-power"});
-      pigGLAvailable=!!gl;
-      gl?.getExtension("WEBGL_lose_context")?.loseContext();
-    }catch{ pigGLAvailable=false; }
-  }
-  return pigGLAvailable;
 }
 "use strict";
 /* =====================================================================
@@ -3887,7 +3928,7 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
       update();
     }catch{ fallback(); }
   }
-  display3d.hidden=!pigSupports3D();
+  display3d.hidden=!sceneSupports3D();
   display3d.addEventListener("click",()=>{
     if(theatre) theatre.dispose(); else openDiorama();
     ctx.store.set(STORE_3D,!!theatre);
@@ -4030,6 +4071,14 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
   .icon-btn svg{ width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
   .icon-btn:active{ transform:scale(.94); }
   .icon-btn[aria-pressed="true"]{ border-color:var(--pink); color:var(--pink-soft); }
+  #pitch3d{ font-weight:900; font-style:italic; }
+  #pitch3d[aria-pressed="true"]{ background:var(--pink); color:white; box-shadow:0 0 14px #ff2e8866; }
+  @media (max-width:400px){
+    .icon-btns{ gap:4px; }
+    .icon-btn{ width:clamp(36px,11vw,44px); }
+    .brand h1{ font-size:5.5vw; }
+    .brand p{ font-size:2.55vw; letter-spacing:.09em; }
+  }
   /* ---------- stadium ---------- */
   .stagebox{
     flex:0 1 calc((min(100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px), 480px) - 28px) * .665);
@@ -4047,7 +4096,17 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
     background:#05010d;
     box-shadow:0 0 0 1px rgba(255,46,136,.4), 0 14px 34px -12px rgba(255,46,136,.55), 0 2px 0 rgba(255,255,255,.04) inset;
   }
-  .stadium svg{ position:absolute; inset:0; width:100%; height:100%; display:block; }
+  .stadium.in3d{ width:100%; }
+  .stadium.in3d svg{ opacity:0; }
+  .stadium.in3d .banner{ top:33%; padding:4px 10px; }
+  .stadium.in3d .banner small{ white-space:normal; text-align:center; letter-spacing:.05em; }
+  .stadium.in3d .banner.show{ width:max-content; max-width:94%; }
+  @container (max-height:200px){
+    .stadium.in3d .banner{ top:82%; gap:6px; flex-direction:row; }
+    .stadium.in3d .banner b{ font-size:1rem; }
+    .stadium.in3d .banner small{ font-size:.61rem; }
+  }
+  .stadium svg, .stadium canvas{ position:absolute; inset:0; width:100%; height:100%; display:block; }
   /* own layer: moving players never repaint the static pitch underneath */
   #pitchFg{ will-change:transform; }
   .hud{
@@ -4331,6 +4390,7 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
       <p><b>Man City</b> v <i>Arsenal</i></p>
     </div>
     <div class="icon-btns">
+      <button class="icon-btn" id="pitch3d" aria-label="3D match" aria-pressed="false" hidden>3D</button>
       <button class="icon-btn" id="soundBtn" aria-pressed="false" aria-label="Toggle sound" title="Sound"></button>
       <button class="icon-btn" id="statsBtn" aria-label="Open stats" title="Stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 20h6"/></svg></button>
       <button class="icon-btn" id="settingsBtn" data-hm-open-settings aria-label="Open settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h3M12 17h8"/><circle cx="15.5" cy="7" r="2.3"/><circle cx="9.5" cy="17" r="2.3"/></svg></button>
@@ -4422,6 +4482,216 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
 
 </template>
 <script>
+"use strict";
+
+/* Keep the pitch's left and right. Turn in from the touchline near either
+   end so the keeper, goal mouth and last pass fit in the same shot. */
+function arcadeCamera([x,y,z]){
+  const nearGoal=Math.max(0,Math.abs(x-52.5)-34);
+  return {
+    x:Math.max(13,Math.min(92,x)),
+    y:Math.max(10,Math.min(59,y-.22*nearGoal)),
+    turn:Math.max(-.64,Math.min(.64,(52.5-x)*.016)),
+    lift:z*.45
+  };
+}
+
+function arcadeStadium(gl,goal){
+  const {program,block,sphere,group,add,render,dispose}=sceneMeshes(gl,`
+    uniform vec4 camera;
+    uniform float aspect;
+    vec4 project(vec3 p){
+      vec2 ground=p.xz-camera.xy;
+      vec2 forward=vec2(sin(camera.z),cos(camera.z));
+      float across=dot(ground,vec2(forward.y,-forward.x));
+      float along=dot(ground,forward), up=p.y-camera.w;
+      float depth=34.-.84*along-.54*up;
+      // The oversized ball stays readable even behind a defender or post.
+      float clip=(paint.a==6. ? .51 : 1.01)*depth-2.;
+      return vec4(2.15*across/aspect,2.15*(.84*up-.54*along)-.28*depth,clip,depth);
+    }`,`
+    float boxLine(vec2 p,vec2 size){
+      vec2 d=abs(p)-size;
+      return abs(max(d.x,d.y));
+    }
+    vec3 grass(vec2 p){
+      vec2 q=abs(p-vec2(52.5,34.));
+      vec2 end=vec2(52.5-q.x,q.y);
+      float stripe=mod(floor(p.x/7.5),2.);
+      vec3 turf=mix(vec3(.025,.57,.36),vec3(.045,.66,.42),stripe);
+      turf*=1.-.38*smoothstep(26.,39.,q.y);
+      float line=min(q.x,abs(length(q)-9.15));
+      line=min(line,boxLine(q,vec2(52.5,34.)));
+      line=min(line,boxLine(end,vec2(16.5,20.16)));
+      line=min(line,boxLine(end,vec2(5.5,9.16)));
+      float spot=length(end-vec2(11.,0.));
+      if(end.x>16.5) line=min(line,abs(spot-9.15));
+      line=min(line,min(spot,length(q))-.32);
+      if(end.x<0.||q.y>34.) turf=vec3(.035,.31,.27);
+      float aa=max(.04,fwidth(line)*.6);
+      return mix(turf,vec3(.86,1.,.93),1.-smoothstep(.15-aa,.15+aa,line));
+    }
+    vec3 stands(float x,float y){
+      vec3 pink=vec3(1.,.12,.53), blue=vec3(.16,.74,1.);
+      vec3 team=mix(pink,blue,mod(floor(x/16.),2.));
+      if(y<2.2){
+        float arrow=fract((x-abs(y-1.1))*.38);
+        return team*(arrow<.42?1.:.53)+.15;
+      }
+      vec2 row=vec2(x*.94,y*.77);
+      row.x+=.5*floor(row.y);
+      float fan=fract(sin(dot(floor(row),vec2(9.37,13.17)))*421.13);
+      float dotSize=length(fract(row)-.5);
+      vec3 seats=vec3(.085,.03,.19)+mix(pink,blue,fan)*(.15+.85*fan)*(1.-smoothstep(.18,.46,dotSize));
+      float rail=min(abs(y-2.35),abs(y-9.));
+      vec2 lamp=vec2(mod(x,17.)-8.5,y-12.);
+      float glow=length(lamp*vec2(.6,1.));
+      seats+=team*(1.1/(1.+rail*rail*9.)+1.5/(1.+glow*glow));
+      if(abs(lamp.x)<3.&&abs(lamp.y)<1.&&length(fract(lamp)-.5)<.44) return vec3(1.);
+      return seats;
+    }
+    void main(){
+      int material=int(colour.a);
+      vec3 base=colour.rgb;
+      if(material==1) base=grass(point.xz);
+      if(material==2) base=stands(point.x+point.z,point.y);
+      if(material==3){
+        float r=length(local.xz);
+        pixel=vec4(base,.6*(1.-smoothstep(.3,1.,r)));
+        return;
+      }
+      if(material==4 && length(local.xz)<.83) discard;
+      if(material==6){
+        vec3 p=abs(normalize(local));
+        if(max(p.x,max(p.y,p.z))>.93 || p.x+p.y+p.z>1.63) base=vec3(.07,.04,.16);
+      }
+      if(material==0 || material==6){
+        vec3 N=normalize(n);
+        float light=dot(N,normalize(vec3(-.45,.84,.52)));
+        base*=mix(vec3(.58,.53,.7),vec3(1.12,1.09,1.05),smoothstep(-.65,.85,light));
+        base+=vec3(.14,.11,.19)*smoothstep(.25,.95,-N.z);
+      }
+      pixel=vec4(base,1.);
+    }`);
+  const camera=gl.getUniformLocation(program,"camera"), aspect=gl.getUniformLocation(program,"aspect");
+  const cubes=block(440), flat=block(160,0), balls=sphere(16,10,10), shadows=sphere(16,4,24,true);
+  const {sin,cos,abs,PI,min}=Math, white=0xffffff, ink=0x170f32, gold=0xffe536;
+  const sides=[-1,1];
+  const box=(...args)=>add(cubes,...args);
+  const ball=(colour,x,y,z,r)=>add(balls,colour,x,y,z,r,r,r);
+  const bar=(colour,x,y,z,w,h,d,roll=0)=>add(flat,colour,x,y,z,w,h,d,roll,0,0,5);
+  function shadow(x,z,r){
+    add(shadows,0x031632,x,.035,z,r,.025,r*.83,0,0,0,3);
+  }
+  function ground(ripple,conceded){
+    add(flat,0,52.5,-.5,34,65,.5,52,0,0,0,1);
+    add(flat,0,52.5,12,-6,65,12,1,0,0,0,2);
+    for(const s of sides){
+      const x=52.5+s*52.5;
+      add(flat,0,x+s*7,12,34,1,12,41,0,0,0,2);
+      const {width:w,height:h,depth:d}=goal, back=x+s*(d+(s===conceded?ripple:0));
+      const net=0xacf3fa;
+      for(const z of [34-w,34+w]){
+        bar(white,x,h/2,z,.19,h/2,.19);
+        bar(net,(x+back)/2,h,z,abs(back-x)/2,.09,.09);
+        bar(net,back,h/2,z,.09,h/2,.09);
+      }
+      bar(white,x,h,34,.19,.19,w+.19);
+      for(let i=-3;i<=3;i++) bar(net,back,h/2,34+w*i/4,.055,h/2,.055);
+      for(let i=1;i<=5;i++) bar(net,back,h*i/5,34,.055,.055,w);
+      for(const z of [0,68]){
+        bar(white,x,1.65,z,.085,1.65,.085);
+        bar(gold,x+.68*s,2.9,z,.72,.46,.1);
+      }
+    }
+  }
+
+  const faces=[0xffbb80,0x9d5037,0xffd19d,0xcf794b,0x703c2c];
+  const hair=[0x261531,0x54272a,0xffbf40,0x21132b,0x361b23];
+  function player(a,owns){
+    const {x,y:z,dir,pose,i,phase,speed}=a;
+    const red=a.team==="ars", id=i+(red?2:0);
+    const skin=faces[id%5], cut=hair[(id*3)%5];
+    const shirt=i?(red?0xff183c:0x53cfff):(red?0xffca19:0xff438c);
+    const socks=i&&red?white:shirt;
+    const stride=sin(phase)*min(1,speed/4);
+    const cheer=a.fx?.kind==="celebrate" && pose.hop>0;
+    const tilt=-pose.rot*PI/180;
+    shadow(x,z,1.8);
+    group(x,.32*pose.hop,z,()=>{
+      box(shirt,0,2.12,0,.77,.79,.54);
+      box(i?white:ink,0,1.32,0,.72,.35,.53);
+      box(white,0,2.84,.25,.42,.09,.34);
+      for(const s of sides){
+        group(s*.36,1.15,0,()=>{
+          box(socks,0,-.5,0,.255,.49,.28);
+          box(ink,0,-.98,.13,.31,.2,.48);
+        },0,0,stride*s*.76);
+        group(s*.89,2.58,0,()=>{
+          box(red&&i?white:shirt,0,-.22,0,.26,.4,.34);
+          box(i?skin:white,0,-.76,0,.245,.32,.26);
+        },s*(cheer?2.3:.2),0,-stride*s*.64);
+      }
+      box(skin,0,3.6,0,.9,.81,.84);
+      box(cut,0,4.24,-.06,.98,.36,.94);
+      box(cut,0,3.71,-.66,.91,.53,.27);
+      if(id%3===0) box(cut,.24,4.58,0,.62,.22,.69,-.23);
+      for(const s of sides) box(ink,.4*s,3.58,.84,.105,.17,.055);
+    },tilt,dir*.85);
+    if(owns){
+      add(balls,gold,x,.085,z,2,.055,2,0,0,0,4);
+      for(const s of sides) bar(gold,x+s*.33,5.84,z,.48,.2,.16,s*.66);
+    }
+  }
+  function football([x,z,height],owner){
+    if(owner) z+=.85;
+    shadow(x,z,1.1);
+    add(balls,white,x,height+1,z,1.04,1.04,1.04,-x,z,.3,6);
+  }
+  function burst(arsenal,q){
+    const x=arsenal?0:105, colours=[white,gold,arsenal?0xff2864:0x45dfff];
+    for(let i=0;i<72;i++){
+      const speed=5+i%11, a=i*2.4, h=2+q*(14+i%7)-15*q*q;
+      if(h>0) bar(colours[i%3],
+        x+(arsenal?1:-1)*speed*q,h,34+sin(a)*q*18,.18,.46,.14,a+q*9);
+    }
+  }
+  const canvas=gl.canvas;
+  let view=null, settled=null;
+  function draw(scene,b,owner,t,dt,ballAt){
+    const dpr=min(devicePixelRatio,2);
+    const w=Math.round(canvas.clientWidth*dpr), h=Math.round(canvas.clientHeight*dpr);
+    if(!w||!h) return;
+    if(canvas.width!==w||canvas.height!==h){
+      canvas.width=w; canvas.height=h;
+      settled=null;
+    }
+    // Reduced motion skips each move to its end. Only a new script or
+    // canvas size can change that frame.
+    if(scene.reduced && settled===scene.busyUntil) return;
+    settled=scene.reduced?scene.busyUntil:null;
+    const target=arcadeCamera(b);
+    if(!view||scene.reduced) view=target;
+    else for(const key in view) view[key]+=(target[key]-view[key])*(1-Math.exp(-9*dt));
+    const q=scene.reduced?-1:t-scene.netHit;
+    const kick=q>=0&&q<.4 ? .6*Math.exp(-q*8):0;
+    gl.uniform4f(camera,view.x+kick*sin(q*55),view.y,view.turn,view.lift+kick*cos(q*50));
+    gl.uniform1f(aspect,w/h);
+    const arsenalScored=scene.conceded===scene.city;
+    ground(kick,arsenalScored?-1:1);
+    for(const a of scene.actors) player(a,a===owner);
+    if(!scene.reduced && !owner){
+      for(let i=1;i<=7;i++){
+        const [x,z,height]=ballAt(t-i*.022);
+        ball(i<4?gold:0xff5b72,x,height+.87,z,.72-i*.09);
+      }
+    }
+    football(b,owner);
+    if(q>=0&&q<1.6) burst(arsenalScored,q);
+    render();
+  }
+  return {canvas,draw,dispose};
+}
 "use strict";
 /* ============================================================
    Skin C, "Arcade run": a floodlit match where right letters
@@ -4958,7 +5228,8 @@ Hangman.skin("c", {name: "Arcade run", title: "Arcade Run — Hangman", theme: "
     if (!scene.reduced) return;
     const skip = scene.busyUntil - now() + 0.02;
     if (skip > 0) scene.clockOffset += skip;
-    if (scene.fg.animate) scene.fg.animate([{ opacity:0.15 }, { opacity:1 }], { duration:320, easing:"ease" });
+    const layer = match3d ? match3d.canvas : scene.fg;
+    if (layer.animate) layer.animate([{ opacity:0.15 }, { opacity:1 }], { duration:320, easing:"ease" });
   }
   /* ---- choreography: the ebb and flow of a word ---- */
   const RUN_DELAY = [0.34, 0.22, 0.26, 0.26, 0.22, 0.14, 0.08, 0.08, 0, 0, 0];
@@ -5225,7 +5496,10 @@ Hangman.skin("c", {name: "Arcade run", title: "Arcade Run — Hangman", theme: "
     scene.order.forEach(function(a){ scene.layer.appendChild(a.root || B.el); });
     const mq = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
     scene.reduced = !!(mq && mq.matches);
-    if (mq && mq.addEventListener) ctx.on(mq, "change", function(){ scene.reduced = mq.matches; });
+    if (mq && mq.addEventListener) ctx.on(mq, "change", function(){
+      scene.reduced = mq.matches;
+      afterScript();
+    });
     requestAnimationFrame(frame);
   }
   function fxPose(a, t, pose){
@@ -5270,22 +5544,34 @@ Hangman.skin("c", {name: "Arcade run", title: "Arcade Run — Hangman", theme: "
       a.phase += speed * dt * 2.2;
       const pose = { rot:clamp(s.vx * 2.2, -14, 14), hop:Math.abs(Math.sin(a.phase)) * 1.4 * Math.min(1, speed / 3.5) };
       fxPose(a, t, pose);
+      a.speed = speed;
+      if (match3d){
+        a.x = s.x; a.y = s.y; a.pose = pose;
+        continue;
+      }
       const p = project(s.x, s.y, 0);
       const tr = "translate(" + f1(p[0]) + " " + f1(p[1]) + ") scale(" + (p[2] / K_NEAR).toFixed(3) + ")";
       if (tr !== a.tr){ a.root.setAttribute("transform", tr); a.tr = tr; }
       const br = "rotate(" + f1(pose.rot) + ") translate(0 " + (-pose.hop).toFixed(2) + ")";
       if (br !== a.br){ a.body.setAttribute("transform", br); a.br = br; }
-      a.sy = s.y; a.speed = speed;
+      a.sy = s.y;
     }
     /* ball, its shadow and the carrier ring */
     const e = ballEventAt(t);
     const b = ballAt(t);
     if (e.kind === "own" && e.who.speed > 0.4) b[0] += e.who.dir * 0.45 * Math.abs(Math.sin(e.who.phase));
+    const owner = e.kind === "own" && (!e.from || t - e.t > 0.14) ? e.who : null;
+    if (match3d){
+      match3d.draw(scene, b, owner, t, dt, ballAt);
+    } else drawSVG(b, owner, t, dt);
+    if (t > shuffleAt) idleShuffle(t);
+    requestAnimationFrame(frame);
+  }
+  function drawSVG(b, owner, t, dt){
     const gp = project(b[0], b[1], 0), bp = project(b[0], b[1], b[2]), bs = gp[2] / K_NEAR;
     B.shadow.setAttribute("transform", "translate(" + f1(gp[0]) + " " + f1(gp[1]) + ") scale(" + (bs * (1 - Math.min(0.5, b[2] / 12))).toFixed(3) + ")");
     B.el.setAttribute("transform", "translate(" + f1(bp[0]) + " " + f1(bp[1] - 2.3 * bs) + ") scale(" + bs.toFixed(3) + ")");
     B.sy = b[1] + 0.05;
-    const owner = e.kind === "own" && (!e.from || t - e.t > 0.14) ? e.who : null;
     B.ringO += ((owner ? 0.9 : 0) - B.ringO) * Math.min(1, dt * 10);
     if (owner){
       const o = project(owner.segs[0] ? evalSeg(owner.segs[0], t).x : 0, owner.sy, 0);
@@ -5307,8 +5593,6 @@ Hangman.skin("c", {name: "Arcade run", title: "Arcade Run — Hangman", theme: "
         sorted.forEach(function(x){ scene.layer.appendChild(x.root || B.el); });
       }
     }
-    if (t > shuffleAt) idleShuffle(t);
-    requestAnimationFrame(frame);
   }
   /* players holding shape keep adjusting, so nobody stands frozen */
   function idleShuffle(t){
@@ -5768,9 +6052,61 @@ Hangman.skin("c", {name: "Arcade run", title: "Arcade Run — Hangman", theme: "
     t("tile size: falls back to the smallest tile", tileSize([14, 14, 14], 200, 40), 20);
   }
 
+  /* The same match clock runs through a toggle, a lost context or a restore. */
+  const display3d = $("pitch3d"), STORE_3D = "hangman-c:3d";
+  let match3d = null, close3d = null;
+  function open3d(){
+    const stadium = scene.fg.parentElement, canvas = document.createElement("canvas");
+    canvas.setAttribute("aria-hidden", "true");
+    const observer = new MutationObserver(() => { if (!stadium.isConnected) dispose(); });
+    let gl;
+    function show(model){
+      match3d = model;
+      canvas.hidden = !model;
+      stadium.classList.toggle("in3d", !!model);
+      display3d.setAttribute("aria-pressed", String(!!model));
+    }
+    function dispose(){
+      observer.disconnect();
+      canvas.removeEventListener("webglcontextlost", lost);
+      canvas.removeEventListener("webglcontextrestored", restore);
+      match3d?.dispose();
+      gl?.getExtension("WEBGL_lose_context")?.loseContext();
+      canvas.remove();
+      show(null);
+      close3d = null;
+    }
+    function lost(e){
+      e.preventDefault();
+      show(null);
+    }
+    function restore(){
+      try {
+        gl = canvas.getContext("webgl2", {antialias:true, powerPreference:"low-power"});
+        if (!gl) throw Error("No WebGL2");
+        show(arcadeStadium(gl, {width:GOAL_HW, height:GOAL_H, depth:GOAL_D}));
+      } catch {
+        dispose();
+        display3d.hidden = true;
+      }
+    }
+    close3d = dispose;
+    observer.observe(root, {childList:true});
+    canvas.addEventListener("webglcontextlost", lost);
+    canvas.addEventListener("webglcontextrestored", restore);
+    scene.fg.after(canvas);
+    restore();
+  }
+
   /* ================= boot ================= */
   buildPitch($("pitchBg"));
   buildScene();
+  display3d.hidden = !sceneSupports3D();
+  display3d.addEventListener("click", () => {
+    if (close3d) close3d(); else open3d();
+    ctx.store.set(STORE_3D, !!close3d);
+  });
+  if (!display3d.hidden && ctx.store.get(STORE_3D) === true) open3d();
   ctx.keyboard(keysEl);
   syncSoundBtn();
 
