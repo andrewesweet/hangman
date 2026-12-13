@@ -63,9 +63,31 @@ Hangman.selftest.pure = function(t){
     return left.x > 0 && left.x < 16.5 && right.x === 105 - left.x &&
       left.turn > 0 && right.turn === -left.turn &&
       [-1, 1].every(side => {
-        const y = 34 + side * (ARCADE_GOAL.halfWidth - 1.1);
+        const y = 34 + side * ARCADE_GOAL.halfWidth;
         return arcadeCamera([-2, y, 0]).y === left.y && arcadeCamera([107, y, 0]).y === right.y;
       });
+  });
+  t("Arcade run: show both posts, crossbar and net from a long shot through the goal banner", () => {
+    const {halfWidth, height, depth} = ARCADE_GOAL;
+    // Project the goal corners as in the stadium shader at the narrowest pitch aspect.
+    function fits(view, gx, end, top){
+      const sin = Math.sin(view.turn), cos = Math.cos(view.turn);
+      for (const x of [gx, gx + end * (depth + .6)])
+        for (const y of [34 - halfWidth, 34 + halfWidth])
+          for (const z of [0, height + .19]){
+            const across = (x - view.x) * cos - (y - view.y) * sin;
+            const along = (x - view.x) * sin + (y - view.y) * cos, up = z - view.lift;
+            const d = 34 - .84 * along - .54 * up;
+            const screenY = .64 - 1.075 * (.84 * up - .54 * along) / d;
+            if (Math.abs(2.15 * across) >= 1.5 * d || screenY < top || screenY >= 1) return false;
+          }
+      return true;
+    }
+    return [-1, 1].every(end => {
+      const gx = end < 0 ? 0 : 105;
+      return fits(arcadeCamera([gx - end * 36, 34, 0], .7, end < 0), gx, end, .18) &&
+        fits(arcadeCamera([gx + end * 2, 34, 0]), gx, end, .45);
+    });
   });
   t("Arcade run: follow a lofted pass without losing sight of the pitch", () => {
     const {x,y,lift} = arcadeCamera([51, 35, 12]);
