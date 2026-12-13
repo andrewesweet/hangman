@@ -12,7 +12,7 @@
 ]}
 ```
 
-- `id` is one of `animals`, `mythology`, `plants`, `gemstones`, `birds`, `food-and-drink`, `geography`, `netflix-kids`, `uk-number-ones`.
+- `id` is one of `animals`, `mythology`, `plants`, `gemstones`, `birds`, `food-and-drink`, `geography`, `netflix-kids`, `henry-danger`, `minecraft`, `uk-number-ones`.
 - `answer` is upper case, in British spelling. Spaces separate the words of a phrase. Digits and punctuation are shown to the player already filled in, so only A-Z are guessed. Outside `uk-number-ones`, an answer has 3-14 letters in total, which matches the word-length range the games offer.
 - `hint` is one line and never contains the answer or an obvious stem of it. In `uk-number-ones` the answer is the single's title and the hint is exactly `Artist, YEAR`.
 - `difficulty` is `easy`, `medium` or `hard`, graded for a child in England as described in the next section. The music list has its own rule.
@@ -34,6 +34,14 @@ Grade an entry by the hardest of the three tests: length, spelling and knowledge
 ## The Netflix list
 
 `netflix-kids` holds titles, characters and places from the children's films and series that reached Netflix's UK weekly top 10 between December 2025 and December 2026 or sit on its UK children's pages, all rated U or PG in the UK. Titles rated 12 or above are left out, and so are PG titles that are scary or have mature themes. A title over 14 letters appears as its characters instead. When the answer is a character, the hint names the show, as in `{"answer": "CAKEY", "hint": "A cat who bakes treats in Gabby's Dollhouse"}`. Character names follow Netflix's own synopses where they give them. Netflix's catalogue changes, so check the list against the UK top 10 once a year.
+
+## The Henry Danger list
+
+`henry-danger` holds the characters, places, gadgets and catchphrases of Nickelodeon's *Henry Danger* (2014-2020) and its spin-offs *Danger Force* and *The Adventures of Kid Danger*, plus the superhero words the show uses, such as SIDEKICK, VILLAIN and FORCE FIELD. Names and facts follow Wikipedia's [Characters of Henry Danger and Danger Force](https://en.wikipedia.org/wiki/Characters_of_Henry_Danger_and_Danger_Force); anything that page could not confirm is left out. When the answer is a character, the hint names the show (*Henry Danger* or *Danger Force*), or names the character's hero or friend when the show's name would give the answer away, as for HENRY. The list serves both children: the easy entries are the names and words a 6-year-old fan knows, and the medium ones are for a 9-year-old.
+
+## The Minecraft list
+
+`minecraft` holds Minecraft's mobs, blocks, items, tools, biomes, structures, enchantments and game words, as named in the game, with British spellings such as ARMOUR. It leans to medium for a 9-year-old player. It includes only things in the released Java and Bedrock game up to the 2025 drops, such as the happy ghast and the Pale Garden.
 
 ## Adding a word
 
