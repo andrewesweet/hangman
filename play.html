@@ -4642,7 +4642,7 @@ function arcadeStadium(gl){
     const cheer=a.fx?.kind==="celebrate" && pose.hop>0;
     const tilt=-pose.rot*PI/180;
     shadow(x,z,1.8);
-    group(x,.32*pose.hop,z,()=>{
+    function body(){
       box(shirt,0,2.12,0,.77,.79,.54);
       box(i?white:ink,0,1.32,0,.72,.35,.53);
       box(white,0,2.84,.25,.42,.09,.34);
@@ -4650,7 +4650,7 @@ function arcadeStadium(gl){
         group(s*.36,1.15,0,()=>{
           box(socks,0,-.5,0,.255,.49,.28);
           box(ink,0,-.98,.13,.31,.2,.48);
-        },0,0,stride*s*.76);
+        },0,0,pose.legAngle?-pose.legAngle(-s):stride*s*.76);
         group(s*.89,2.58,0,()=>{
           box(red&&i?white:shirt,0,-.22,0,.26,.4,.34);
           box(i?skin:white,0,-.76,0,.245,.32,.26);
@@ -4661,7 +4661,12 @@ function arcadeStadium(gl){
       box(cut,0,3.71,-.66,.91,.53,.27);
       if(id%3===0) box(cut,.24,4.58,0,.62,.22,.69,-.23);
       for(const s of sides) box(ink,.4*s,3.58,.84,.105,.17,.055);
-    },tilt,dir*.85);
+    }
+    if(a.fx?.kind==="bicycle"){
+      // Turn away from goal and tip back, keeping the raised boot on the cross.
+      group(x,.55+.42*pose.hop,z,()=>group(0,-.55,0,body),
+        0,dir*(.85-pose.hop),-abs(tilt));
+    }else group(x,.32*pose.hop,z,body,tilt,dir*.85);
     if(owns){
       add(balls,gold,x,.085,z,2,.055,2,0,0,0,4);
       for(const s of sides) bar(gold,x+s*.33,5.84,z,.48,.2,.16,s*.66);
@@ -4807,8 +4812,8 @@ Hangman.skin("c", {name: "Arcade run", title: "Arcade Run — Hangman", theme: "
   }
   /* Goal-scoring moves and their captions, by the side that scores. */
   const FINISHES = {
-    ars: { longBall:"Long ball over the top", counter:"Counter-attack", throughBall:"Through ball, one-on-one", oneTwo:"One-two", cutBack:"Cut-back" },
-    city: { buildUp:"Patient build-up", turnover:"Turnover and counter", corner:"Header from a corner" }
+    ars: { longBall:"Long ball over the top", counter:"Counter-attack", throughBall:"Through ball, one-on-one", oneTwo:"One-two", cutBack:"Cut-back", bicycle:"Bicycle kick" },
+    city: { buildUp:"Patient build-up", turnover:"Turnover and counter", corner:"Header from a corner", bicycle:"Bicycle kick" }
   };
   /* Moves that suit where play was (`st`, the state before the deciding
      guess), skipping the one played last time. */
@@ -4817,9 +4822,9 @@ Hangman.skin("c", {name: "Arcade run", title: "Arcade Run — Hangman", theme: "
     if (side === "ars"){
       if (st.lastLife || st.x > 64) fits = ["counter", "longBall"];   /* City camped in Arsenal's half */
       else if (st.x > 40) fits = ["throughBall", "longBall"];          /* even play */
-      else fits = ["oneTwo", "cutBack"];                               /* Arsenal in the final third */
+      else fits = ["oneTwo", "cutBack", "bicycle"];                    /* Arsenal in the final third */
     } else {
-      if (st.x > 64) fits = ["buildUp", "corner"];                     /* City dominated */
+      if (st.x > 64) fits = ["buildUp", "corner", "bicycle"];          /* City dominated */
       else if (st.poss === "ars") fits = ["turnover", "corner"];       /* Arsenal had the ball, pressing high */
       else fits = ["corner", "buildUp"];                               /* even play */
     }
@@ -5090,10 +5095,11 @@ Hangman.skin("c", {name: "Arcade run", title: "Arcade Run — Hangman", theme: "
     ars:    { shirt:"#e5243b", shorts:"#ffffff", socks:"#ffffff", trim:"#7a0d1c", sleeves:"#ffffff" },
     arsGk:  { shirt:"#ffd23f", shorts:"#1c1c1c", socks:"#ffd23f", trim:"#7a5a00" }
   };
+  const STANDING_LEGS = "M-1.5 0L-1.1-6M1.5 0L1.1-6";
   function figureSVG(kit){
     return '<ellipse rx="4.8" ry="1.5" fill="#04000c" fill-opacity=".5"/>' +
       '<g class="bd">' +
-        '<path d="M-1.5 0L-1.1-6M1.5 0L1.1-6" stroke="' + kit.socks + '" stroke-width="1.8" stroke-linecap="round"/>' +
+        '<path d="' + STANDING_LEGS + '" stroke="' + kit.socks + '" stroke-width="1.8" stroke-linecap="round"/>' +
         '<rect x="-2.7" y="-8.4" width="5.4" height="3.2" rx="1" fill="' + kit.shorts + '"/>' +
         '<rect x="-3.2" y="-15" width="6.4" height="7.4" rx="2.2" fill="' + kit.shirt + '" stroke="' + kit.trim + '" stroke-width=".5"/>' +
         (kit.sleeves ? '<rect x="-4.4" y="-14.6" width="1.9" height="4" rx=".9" fill="' + kit.sleeves + '"/><rect x="2.5" y="-14.6" width="1.9" height="4" rx=".9" fill="' + kit.sleeves + '"/>' : '') +
@@ -5120,7 +5126,12 @@ Hangman.skin("c", {name: "Arcade run", title: "Arcade Run — Hangman", theme: "
     if (!shuffle){ a.base = to.slice(); busy(at + d); }
   }
   function busy(t){ scene.busyUntil = Math.max(scene.busyUntil, t); }
-  function setFx(a, kind, t0, d, dir){ a.fx = { kind:kind, t0:t0, d:d, dir:dir || 1 }; busy(t0 + d); }
+  /* A new effect replaces any queued to start at or after it, so a header's
+     jump still plays before the celebration scheduled after it. */
+  function setFx(a, kind, t0, d, dir){
+    a.fxq = a.fxq.filter(function(f){ return f.t0 < t0; }).concat({ kind:kind, t0:t0, d:d, dir:dir || 1 });
+    busy(t0 + d);
+  }
   function nearestTo(list, pt, outfield){
     let best = null, bd = Infinity;
     for (let i = outfield ? 1 : 0; i < list.length; i++){
@@ -5318,12 +5329,12 @@ Hangman.skin("c", {name: "Arcade run", title: "Arcade Run — Hangman", theme: "
   }
   /* Shot into the net S attacks: keeper beaten, ripple, celebration. */
   function shootGoal(S, shooter, tShot, o){
-    const side = o.side || (Math.random() < 0.5 ? -1 : 1), z = o.header ? 1.1 : 3.4;
+    const side = o.side || (Math.random() < 0.5 ? -1 : 1), z = o.header ? 1.1 : o.bicycle ? 2.2 : 3.4;
     const gx = S.at(105.4, 0)[0], ty = 34 + side * 3.3;
     const from = ballAt(tShot);
     const d = 0.26 + Math.hypot(gx - from[0], ty - from[1]) * 0.012, hit = tShot + d;
     cutBall(tShot);
-    B.events.push({ t:tShot, kind:"fly", from:from, src:ownerAt(tShot), to:[gx, ty, z], d:d, arc: o.header ? 0 : 0.6, ease:"lin", sound: o.header ? "kick" : "shot" });
+    B.events.push({ t:tShot, kind:"fly", from:from, src:ownerAt(tShot), to:[gx, ty, z], d:d, arc: o.header || o.bicycle ? 0 : 0.6, ease:"lin", sound: o.header ? "kick" : "shot" });
     const deep = [S.at(107.3, 0)[0], ty + side * 0.6, z * 0.53];
     B.events.push({ t:hit, kind:"fly", from:[gx, ty, z], to:deep, d:0.2, arc:0, ease:"out" });
     B.events.push({ t:hit + 0.2, kind:"fly", from:deep, to:[S.at(107, 0)[0], ty + side * 0.8, 0], d:0.34, arc:0, ease:"fall" });
@@ -5472,6 +5483,20 @@ Hangman.skin("c", {name: "Arcade run", title: "Arcade Run — Hangman", theme: "
       sprint(head, hp, tk + 0.3, null, 9);
       setFx(head, "jump", tk + 0.55, 0.6);
       return shootGoal(S, head, tk + 0.85, Object.assign({ header:true, side:-fl }, o));
+    },
+    /* to the byline, a looped cross behind the striker, struck overhead */
+    bicycle: function(S, t, fl, o){
+      commit(S, t, fl, 1);
+      const w = winBall(S, t), wing = S.wide(fl), st = S.pick("st", [w.who, wing]);
+      sprint(wing, S.at(95, fl < 0 ? 10 : 58), w.t, null, 13);
+      const a1 = feed(wing, w.t + 0.2);
+      const byline = sprint(wing, S.at(101.5, fl < 0 ? 16 : 52), a1, null, 12);
+      const spot = S.at(95, 34 - fl * 1.5);
+      sprint(st, spot, a1 + 0.1, null, 11);
+      const tk = byline + 0.15;
+      ballTo(spot.concat(2.2), tk, 0.9, 5, "kick", "lin");
+      setFx(st, "bicycle", tk + 0.45, 0.9, S.dir);
+      return shootGoal(S, st, tk + 0.9, Object.assign({ bicycle:true, side:-fl }, o));
     }
   };
   /* A word is over: the side that won it scores with `kind`.
@@ -5487,7 +5512,7 @@ Hangman.skin("c", {name: "Arcade run", title: "Arcade Run — Hangman", theme: "
   function makeActor(team, i, kit, dir, pos){
     const root = document.createElementNS("http://www.w3.org/2000/svg", "g");
     root.innerHTML = figureSVG(kit);
-    const a = { team:team, i:i, dir:dir, root:root, body:root.querySelector(".bd"), segs:[restSeg(pos)], base:pos.slice(), phase:Math.random() * 6, fx:null, tr:"", br:"", sy:pos[1] };
+    const a = { team:team, i:i, dir:dir, root:root, body:root.querySelector(".bd"), segs:[restSeg(pos)], base:pos.slice(), phase:Math.random() * 6, fx:null, fxq:[], tr:"", br:"", sy:pos[1] };
     scene.actors.push(a);
     return a;
   }
@@ -5527,16 +5552,22 @@ Hangman.skin("c", {name: "Arcade run", title: "Arcade Run — Hangman", theme: "
     requestAnimationFrame(frame);
   }
   function fxPose(a, t, pose){
-    const fx = a.fx;
+    a.fxq = a.fxq.filter(function(f){ return t - f.t0 <= f.d; });
+    const fx = a.fx = a.fxq.filter(function(f){ return f.t0 <= t; }).pop() || null;
     if (!fx) return;
     const q = t - fx.t0;
-    if (q < 0) return;
-    if (q > fx.d){ a.fx = null; return; }
     if (fx.kind === "dive"){
       const down = 1 - Math.pow(1 - Math.min(1, q / 0.3), 3);
       const up = q > fx.d - 0.5 ? (q - (fx.d - 0.5)) / 0.5 : 0;
       pose.rot += fx.dir * 72 * down * (1 - up * up * (3 - 2 * up));
       pose.hop += 5 * Math.sin(Math.PI * Math.min(1, q / 0.45));
+    } else if (fx.kind === "bicycle"){
+      /* Scissor the legs on the way up, reaching full extension at the strike. */
+      const u = q / fx.d, air = Math.sin(Math.PI * u);
+      const swing = Math.sin(Math.PI * clamp((u - 0.35) / 0.3, -0.5, 0.5));
+      pose.rot = fx.dir * 100 * air * air;
+      pose.hop = 3.2 * air;
+      pose.legAngle = function(side){ return air * (0.35 - side * fx.dir * swing); };
     } else if (fx.kind === "celebrate"){
       const fade = 1 - q / fx.d;
       pose.hop += Math.abs(Math.sin(q * 10)) * 3 * fade;
@@ -5576,7 +5607,19 @@ Hangman.skin("c", {name: "Arcade run", title: "Arcade Run — Hangman", theme: "
       const p = project(s.x, s.y, 0);
       const tr = "translate(" + f1(p[0]) + " " + f1(p[1]) + ") scale(" + (p[2] / K_NEAR).toFixed(3) + ")";
       if (tr !== a.tr){ a.root.setAttribute("transform", tr); a.tr = tr; }
-      const br = "rotate(" + f1(pose.rot) + ") translate(0 " + (-pose.hop).toFixed(2) + ")";
+      let br = "rotate(" + f1(pose.rot) + ") translate(0 " + (-pose.hop).toFixed(2) + ")";
+      if (pose.legAngle){
+        br = "translate(" + f1(-a.dir * pose.hop) + " " + f1(-pose.hop) + ") rotate(" + f1(pose.rot) + " 0 -3)";
+        const leg = function(side){
+          const angle = a.dir * pose.legAngle(side);
+          return "M" + side * 1.1 + "-6l" + f1(side * 0.4 - 6 * Math.sin(angle)) + " " + f1(6 * Math.cos(angle));
+        };
+        a.body.firstElementChild.setAttribute("d", leg(-1) + leg(1));
+        a.kicking = true;
+      } else if (a.kicking){
+        a.body.firstElementChild.setAttribute("d", STANDING_LEGS);
+        a.kicking = false;
+      }
       if (br !== a.br){ a.body.setAttribute("transform", br); a.br = br; }
       a.sy = s.y;
     }
@@ -6007,10 +6050,10 @@ Hangman.skin("c", {name: "Arcade run", title: "Arcade Run — Hangman", theme: "
     t("Arsenal win on the last life: counter or long ball", fits("ars", lastLifeLevel), ["counter", "longBall"]);
     t("Arsenal win with City camped: counter or long ball", fits("ars", cityCamped), ["counter", "longBall"]);
     t("Arsenal win from even play: through ball or long ball", fits("ars", level), ["longBall", "throughBall"]);
-    t("Arsenal win in the final third: one-two or cut-back", fits("ars", arsHigh), ["cutBack", "oneTwo"]);
+    t("Arsenal win in the final third: one-two, cut-back or bicycle kick", fits("ars", arsHigh), ["bicycle", "cutBack", "oneTwo"]);
     /* City finish from the state before the final miss, so misses = lives - 1 */
     const cityDominant = matchState(0, 5, 6, 0), arsHadIt = matchState(0.9, 5, 6, 0), cityLevel = matchState(0.5, 5, 6, 0);
-    t("City win after dominating: build-up or corner", fits("city", cityDominant), ["buildUp", "corner"]);
+    t("City win after dominating: build-up, corner or bicycle kick", fits("city", cityDominant), ["bicycle", "buildUp", "corner"]);
     t("City win while Arsenal had the ball: turnover or corner", fits("city", arsHadIt), ["corner", "turnover"]);
     t("City win from even play: corner or build-up", fits("city", cityLevel), ["buildUp", "corner"]);
     t("finish never repeats", [0, 0.5, 0.99].map(function(r){ return pickFinish("ars", cityCamped, "counter", function(){ return r; }); }), ["longBall", "longBall", "longBall"]);
