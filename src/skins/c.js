@@ -372,10 +372,11 @@ Hangman.skin("c", {name: "Arcade run", title: "Arcade Run — Hangman", theme: "
     ars:    { shirt:"#e5243b", shorts:"#ffffff", socks:"#ffffff", trim:"#7a0d1c", sleeves:"#ffffff" },
     arsGk:  { shirt:"#ffd23f", shorts:"#1c1c1c", socks:"#ffd23f", trim:"#7a5a00" }
   };
+  const STANDING_LEGS = "M-1.5 0L-1.1-6M1.5 0L1.1-6";
   function figureSVG(kit){
     return '<ellipse rx="4.8" ry="1.5" fill="#04000c" fill-opacity=".5"/>' +
       '<g class="bd">' +
-        '<path d="M-1.5 0L-1.1-6M1.5 0L1.1-6" stroke="' + kit.socks + '" stroke-width="1.8" stroke-linecap="round"/>' +
+        '<path d="' + STANDING_LEGS + '" stroke="' + kit.socks + '" stroke-width="1.8" stroke-linecap="round"/>' +
         '<rect x="-2.7" y="-8.4" width="5.4" height="3.2" rx="1" fill="' + kit.shorts + '"/>' +
         '<rect x="-3.2" y="-15" width="6.4" height="7.4" rx="2.2" fill="' + kit.shirt + '" stroke="' + kit.trim + '" stroke-width=".5"/>' +
         (kit.sleeves ? '<rect x="-4.4" y="-14.6" width="1.9" height="4" rx=".9" fill="' + kit.sleeves + '"/><rect x="2.5" y="-14.6" width="1.9" height="4" rx=".9" fill="' + kit.sleeves + '"/>' : '') +
@@ -837,6 +838,13 @@ Hangman.skin("c", {name: "Arcade run", title: "Arcade Run — Hangman", theme: "
       const up = q > fx.d - 0.5 ? (q - (fx.d - 0.5)) / 0.5 : 0;
       pose.rot += fx.dir * 72 * down * (1 - up * up * (3 - 2 * up));
       pose.hop += 5 * Math.sin(Math.PI * Math.min(1, q / 0.45));
+    } else if (fx.kind === "bicycle"){
+      /* Scissor the legs on the way up, reaching full extension at the strike. */
+      const u = q / fx.d, air = Math.sin(Math.PI * u);
+      const swing = Math.sin(Math.PI * clamp((u - 0.35) / 0.3, -0.5, 0.5));
+      pose.rot = fx.dir * 100 * air * air;
+      pose.hop = 3.2 * air;
+      pose.legAngle = function(side){ return air * (0.35 - side * fx.dir * swing); };
     } else if (fx.kind === "celebrate"){
       const fade = 1 - q / fx.d;
       pose.hop += Math.abs(Math.sin(q * 10)) * 3 * fade;
@@ -876,7 +884,19 @@ Hangman.skin("c", {name: "Arcade run", title: "Arcade Run — Hangman", theme: "
       const p = project(s.x, s.y, 0);
       const tr = "translate(" + f1(p[0]) + " " + f1(p[1]) + ") scale(" + (p[2] / K_NEAR).toFixed(3) + ")";
       if (tr !== a.tr){ a.root.setAttribute("transform", tr); a.tr = tr; }
-      const br = "rotate(" + f1(pose.rot) + ") translate(0 " + (-pose.hop).toFixed(2) + ")";
+      let br = "rotate(" + f1(pose.rot) + ") translate(0 " + (-pose.hop).toFixed(2) + ")";
+      if (pose.legAngle){
+        br = "translate(" + f1(-a.dir * pose.hop) + " " + f1(-pose.hop) + ") rotate(" + f1(pose.rot) + " 0 -3)";
+        const leg = function(side){
+          const angle = a.dir * pose.legAngle(side);
+          return "M" + side * 1.1 + "-6l" + f1(side * 0.4 - 6 * Math.sin(angle)) + " " + f1(6 * Math.cos(angle));
+        };
+        a.body.firstElementChild.setAttribute("d", leg(-1) + leg(1));
+        a.kicking = true;
+      } else if (a.kicking){
+        a.body.firstElementChild.setAttribute("d", STANDING_LEGS);
+        a.kicking = false;
+      }
       if (br !== a.br){ a.body.setAttribute("transform", br); a.br = br; }
       a.sy = s.y;
     }

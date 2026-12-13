@@ -143,7 +143,7 @@ function arcadeStadium(gl){
     const cheer=a.fx?.kind==="celebrate" && pose.hop>0;
     const tilt=-pose.rot*PI/180;
     shadow(x,z,1.8);
-    group(x,.32*pose.hop,z,()=>{
+    function body(){
       box(shirt,0,2.12,0,.77,.79,.54);
       box(i?white:ink,0,1.32,0,.72,.35,.53);
       box(white,0,2.84,.25,.42,.09,.34);
@@ -151,7 +151,7 @@ function arcadeStadium(gl){
         group(s*.36,1.15,0,()=>{
           box(socks,0,-.5,0,.255,.49,.28);
           box(ink,0,-.98,.13,.31,.2,.48);
-        },0,0,stride*s*.76);
+        },0,0,pose.legAngle?-pose.legAngle(-s):stride*s*.76);
         group(s*.89,2.58,0,()=>{
           box(red&&i?white:shirt,0,-.22,0,.26,.4,.34);
           box(i?skin:white,0,-.76,0,.245,.32,.26);
@@ -162,7 +162,12 @@ function arcadeStadium(gl){
       box(cut,0,3.71,-.66,.91,.53,.27);
       if(id%3===0) box(cut,.24,4.58,0,.62,.22,.69,-.23);
       for(const s of sides) box(ink,.4*s,3.58,.84,.105,.17,.055);
-    },tilt,dir*.85);
+    }
+    if(a.fx?.kind==="bicycle"){
+      // Turn away from goal and tip back, keeping the raised boot on the cross.
+      group(x,.55+.42*pose.hop,z,()=>group(0,-.55,0,body),
+        0,dir*(.85-pose.hop),-abs(tilt));
+    }else group(x,.32*pose.hop,z,body,tilt,dir*.85);
     if(owns){
       add(balls,gold,x,.085,z,2,.055,2,0,0,0,4);
       for(const s of sides) bar(gold,x+s*.33,5.84,z,.48,.2,.16,s*.66);
