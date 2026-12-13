@@ -130,12 +130,19 @@ Hangman.selftest.pure = function(t){
   const cats = [{id: "food-and-drink", name: "Food and drink"}, {id: "birds", name: "Birds"}, {id: "uk-number-ones", name: "UK number ones"}];
   const ids = cats.map(c => c.id);
   t("bad settings reset to the medium preset, music off", () => P.cleanSettings("junk", cats),
-    {level: "medium", min: 4, max: 10, phrases: true, cats: ["food-and-drink", "birds"], lives: 8, muted: false, quick: false});
+    {level: "medium", min: 4, max: 10, phrases: true, cats: ["food-and-drink", "birds"], lives: 8, muted: false, quick: false, seen: ids});
   t("settings from before levels move to the medium preset", () => [P.cleanSettings({min: 3, max: 14, lives: 6}, cats), P.cleanSettings({level: "expert", min: 5}, cats)]
     .map(s => [s.level, s.min, s.max, s.lives]), [["medium", 4, 10, 8], ["medium", 4, 10, 8]]);
-  t("settings from before levels gain Netflix kids and keep their other choices", () => P.cleanSettings({cats: ["birds"]}, H.words.cats).cats, ["birds", "netflix-kids"]);
-  t("settings from before levels drop the grown-up categories", () => P.cleanSettings({cats: ["birds", "gemstones", "uk-number-ones"]}, H.words.cats).cats, ["birds", "netflix-kids"]);
-  t("settings with a level keep their categories as chosen", () => P.cleanSettings({level: "easy", cats: ["birds"]}, cats).cats, ["birds"]);
+  const added = ["netflix-kids", "henry-danger", "minecraft"];
+  t("settings from before levels gain the newer categories and keep their other choices", () => P.cleanSettings({cats: ["birds"]}, H.words.cats).cats, ["birds"].concat(added));
+  t("settings from before levels drop the grown-up categories", () => P.cleanSettings({cats: ["birds", "gemstones", "uk-number-ones"]}, H.words.cats).cats, ["birds"].concat(added));
+  t("settings saved before the seen list gain Henry Danger and Minecraft", () => P.cleanSettings({level: "easy", cats: ["birds"]}, H.words.cats).cats, ["birds", "henry-danger", "minecraft"]);
+  t("settings keep a category they have seen switched off", () => {
+    const s = P.cleanSettings({level: "easy", cats: ["birds"]}, H.words.cats);
+    s.cats = ["birds"];
+    return P.cleanSettings(JSON.parse(JSON.stringify(s)), H.words.cats).cats;
+  }, ["birds"]);
+  t("settings with a level keep their categories as chosen", () => P.cleanSettings({level: "easy", cats: ["birds"], seen: ids}, cats).cats, ["birds"]);
   t("settings keep a known level", () => P.cleanSettings({level: "easy"}, cats).level, "easy");
   t("settings clamp: lives 4-10, lengths 3-14", () => { const s = P.cleanSettings({level: "hard", min: 1, max: 99, lives: 99}, cats); return [s.min, s.max, s.lives, P.cleanSettings({level: "hard", lives: 2}, cats).lives]; }, [3, 14, 10, 4]);
   t("settings swap an inverted range", () => { const s = P.cleanSettings({level: "hard", min: 9, max: 4}, cats); return [s.min, s.max]; }, [4, 9]);
@@ -159,7 +166,7 @@ Hangman.selftest.pure = function(t){
   const store3 = fill({"hangman-a:settings": A.settings, "hangman-a:stats": A.stats, "hangman-b:settings": B.settings,
     "hangman-b:stats": B.stats, "hangman-c:settings": C.settings, "hangman-c:stats": C.stats});
   t("migration prefers B's settings, keeps C's quick bonus", () => P.cleanSettings(P.legacySettings(store3, cats), cats),
-    {level: "medium", min: 4, max: 10, phrases: true, cats: ["birds"], lives: 8, muted: false, quick: true});
+    {level: "medium", min: 4, max: 10, phrases: true, cats: ["birds"], lives: 8, muted: false, quick: true, seen: ids});
   t("migration prefers B's streaks, merges every album", () => {
     const s = P.cleanStats(P.legacyStats(store3), cats);
     return [s.streak, s.best, s.played, s.won, s.dailyStreak, s.treats, s.bestScore, s.winsPerCat, Object.keys(s.badges.a), Object.keys(s.badges.b), Object.keys(s.badges.c)];

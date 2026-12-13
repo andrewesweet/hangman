@@ -1,4 +1,4 @@
-const CACHE = "hangman-b4cbd61e2425";
+const CACHE = "hangman-9cf46a0fc4f5";
 /* Keeps the game playable offline. The build writes the CACHE line above from a hash of
    these files, so changing any of them makes the next online visit install a fresh copy. */
 const FILES = ["play.html", "manifest.webmanifest", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png"];

@@ -18,7 +18,7 @@ import tempfile
 WORDS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "words", "words.json")
 BEGIN, END = "<!-- words:begin -->", "<!-- words:end -->"
 MUSIC = "uk-number-ones"
-CATEGORY_IDS = ["animals", "mythology", "plants", "gemstones", "birds", "food-and-drink", "geography", "netflix-kids", MUSIC]
+CATEGORY_IDS = ["animals", "mythology", "plants", "gemstones", "birds", "food-and-drink", "geography", "netflix-kids", "henry-danger", "minecraft", MUSIC]
 MIN_WORDS = {cid: 180 for cid in CATEGORY_IDS} | {MUSIC: 400}
 DIFFICULTIES = ["easy", "medium", "hard"]
 # Outside the music list: the most answer letters and hint words for an easy entry (a 6-year-old)

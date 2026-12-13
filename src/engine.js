@@ -36,7 +36,9 @@ const Hangman = (() => {
   const DEFAULT_LEVEL = "medium";
   /* Fresh settings leave these off: neither suits a young reader. */
   const OFF_BY_DEFAULT = ["gemstones", "uk-number-ones"];
-  const ADDED_WITH_LEVELS = ["netflix-kids"];
+  /* Categories a save without a seen list knew about; ones it never saw switch on once. */
+  const SEEN_BEFORE_LEVELS = ["animals", "mythology", "plants", "gemstones", "birds", "food-and-drink", "geography", "uk-number-ones"];
+  const SEEN_BEFORE_SEEN_LIST = SEEN_BEFORE_LEVELS.concat("netflix-kids");
 
   /* ---------------- pure rules ---------------- */
   const isLetter = ch => ch >= "A" && ch <= "Z";
@@ -169,11 +171,13 @@ const Hangman = (() => {
     const on = ids.filter(id => !OFF_BY_DEFAULT.includes(id)), defaults = on.length ? on : ids;
     let picked = Array.isArray(o.cats) ? [...new Set(o.cats.map(k => catId(k, cats)))].filter(Boolean) : defaults.slice();
     /* Saves from before levels stored every category by default, so they also lose the grown-up ones. */
-    if (!known && Array.isArray(o.cats)) picked = picked.filter(id => !OFF_BY_DEFAULT.includes(id))
-      .concat(ADDED_WITH_LEVELS.filter(id => ids.includes(id) && !picked.includes(id)));
+    if (!known && Array.isArray(o.cats)) picked = picked.filter(id => !OFF_BY_DEFAULT.includes(id));
+    /* A save gains the categories added since it was written, so nobody has to find them; one it has seen stays as chosen. */
+    const seen = Array.isArray(o.seen) ? o.seen : known ? SEEN_BEFORE_SEEN_LIST : SEEN_BEFORE_LEVELS;
+    if (Array.isArray(o.cats)) picked = picked.concat(ids.filter(id => !seen.includes(id) && !OFF_BY_DEFAULT.includes(id) && !picked.includes(id)));
     if (!picked.length) picked = defaults.slice();
     return {level, min: Math.round(min), max: Math.round(max), phrases: o.phrases !== false, cats: picked,
-      lives: Math.round(clamp((known && Number(o.lives)) || preset.lives, 4, 10)), muted: o.muted === true, quick: o.quick === true};
+      lives: Math.round(clamp((known && Number(o.lives)) || preset.lives, 4, 10)), muted: o.muted === true, quick: o.quick === true, seen: ids};
   }
   function cleanStats(v, cats){
     const o = isObj(v) ? v : {}, wins = {}, badges = {};
