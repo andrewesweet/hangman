@@ -1,7 +1,7 @@
 <div id="app">
   <header class="top">
     <div class="logo">
-      <svg viewBox="0 0 40 40" aria-hidden="true">
+      <svg viewBox="0 -10 40 50" aria-hidden="true">
         <path d="M4 13Q0 3 13 7" fill="#f7b2bd"/><path d="M36 13Q40 3 27 7" fill="#48444e"/>
         <ellipse cx="9" cy="12" rx="5.5" ry="4.5" fill="#f596a8"/><ellipse cx="31" cy="12" rx="5.5" ry="4.5" fill="#f596a8"/>
         <circle cx="20" cy="22" r="16" fill="#fffdf8" stroke="#e7d9cc"/>
@@ -10,8 +10,9 @@
         <circle cx="13.5" cy="20" r="2.6" fill="#2a1520"/><circle cx="26.5" cy="20" r="2.6" fill="#2a1520"/>
         <circle cx="14" cy="19" r=".9" fill="#fff"/><circle cx="27" cy="19" r=".9" fill="#fff"/>
         <ellipse cx="20" cy="25" rx="2.3" ry="1.7" fill="#f08aa6"/><path d="M16 28q2 2 4 0q2 2 4 0" stroke="#7a2f48" fill="none" stroke-linecap="round"/>
+        <use href="#cap" transform="translate(19 7) rotate(-8) scale(.74)"/>
       </svg>
-      <div>Piggy Paradise<small>hangman</small></div>
+      <div>Piggy Paradise<small>Merry Wheekmas!</small></div>
     </div>
     <button class="iconbtn" id="albumBtn" aria-label="Stats and sticker album"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
     <button class="iconbtn" id="pig3d" aria-label="3D guinea pigs" aria-pressed="false" hidden>3D</button>
@@ -28,37 +29,169 @@
   <div id="stagebox"><section id="stage" aria-label="Guinea pig scene">
     <div id="cam">
       <svg id="bg" viewBox="0 0 400 420" aria-hidden="true">
-        <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd2e3"/><stop offset=".5" stop-color="#ffe9f0"/><stop offset="1" stop-color="#e4f1fb"/></linearGradient></defs>
+        <defs>
+          <linearGradient id="sky" x2="0" y2="1">
+            <stop stop-color="#303976"/><stop offset=".17" stop-color="#676bbc"/>
+            <stop offset=".34" stop-color="#f0a8cc"/><stop offset=".48" stop-color="#ffe5cc"/>
+          </linearGradient>
+          <radialGradient id="moonlight"><stop stop-color="#fff8bb"/><stop offset="1" stop-color="#fff2af" stop-opacity="0"/></radialGradient>
+          <path id="glint" d="M0-6Q1-1 5 0Q1 1 0 6Q-1 1-5 0Q-1-1 0-6" fill="#fff2ac"/>
+          <g id="cap" stroke-linejoin="round">
+            <path d="M-15 0Q-12-22 5-21Q21-21 24-7Q17-14 14-9L16 0Z" fill="#ec2446" stroke="#a51f43" stroke-width="1.2"/>
+            <path d="M-11-6Q-6-20 6-18Q-3-16-6-7Z" fill="#ff6a64"/>
+            <path d="M14-9L16-3L7-5Q8-12 16-14Z" fill="#b71539"/>
+            <g fill="#fffdf4" stroke="#d6c9dd">
+              <path d="M-18-1Q-19-6-13-6Q-10-9-5-7Q0-9 4-7Q9-8 12-6Q20-6 18 1Q17 5 11 3Q0 1-12 3Q-18 5-18-1Z"/>
+              <circle cx="23" cy="-7" r="5.5"/>
+            </g>
+          </g>
+          <g id="parcel">
+            <rect x="-13" y="-19" width="26" height="19" rx="2" fill="currentColor"/>
+            <rect x="-15" y="-22" width="30" height="6" rx="1.5" fill="currentColor"/>
+            <path d="M-13-16H13" stroke="#862553" stroke-width="2" opacity=".33"/>
+            <path d="M0-22V0" stroke="#ffdf67" stroke-width="5"/>
+            <path d="M0-22C-16-22-6-35 0-22C16-22 6-35 0-22Z" fill="none" stroke="#ffdf67" stroke-width="2.5"/>
+          </g>
+          <g id="reindeer" stroke-linecap="round">
+            <path d="M-10-2Q-18-9-16-4T-10 1" fill="#fff8ce"/>
+            <g fill="none" stroke-width="4">
+              <path class="prance" d="M-7 2l-9 8M6 1l9 7" stroke="#854137"/>
+              <path class="prance near" d="M-7 2l-6 11M5 2l7 10" stroke="#c66b33"/>
+            </g>
+            <ellipse rx="12" ry="7" fill="#df8740"/>
+            <path d="M-7-3h.2m3-1h.2m3 2h.2" stroke="#ffedb1" stroke-width="2"/>
+            <path d="M6 1l5-9" stroke="#df8740" stroke-width="10"/>
+            <path d="M5-6L13-2" stroke="#bc1435" stroke-width="4"/>
+            <circle cx="12" cy="0" r="2.5" fill="#ffe064"/>
+            <path d="M9-15Q1-20 3-26M4-21L-1-23M13-16L12-26M12-21L16-24" fill="none" stroke="#713634" stroke-width="2.6"/>
+            <path d="M10-14Q-3-20 2-13Q4-10 10-10" fill="#da7939"/>
+            <ellipse cx="14" cy="-12" rx="8.4" ry="7.3" fill="#f3a557"/>
+            <ellipse cx="19" cy="-10" rx="6" ry="4.8" fill="#fff1cb"/>
+            <circle cx="14" cy="-13" r="1.85" fill="#301937"/><circle cx="13.5" cy="-13.6" r=".6" fill="white"/>
+            <circle cx="11" cy="-10" r="1.6" fill="#ff8276"/>
+            <circle cx="24" cy="-12" r="3.4" fill="currentColor"/><circle cx="23" cy="-13" r="1" fill="white"/>
+          </g>
+          <path id="pine" d="M0-60L-12-32L-7-34L-18-14L-11-16L-22 0H22L11-16L18-14L7-34L12-32Z"/>
+          <g id="grove">
+            <use href="#pine" transform="scale(.55)"/><use href="#pine" x="19"/><use href="#pine" transform="translate(35 0) scale(.7)"/>
+          </g>
+          <g id="cottage">
+            <rect x="-19" y="-25" width="38" height="25" rx="2" fill="#9f5363"/>
+            <path d="M12-27V-43" stroke="#803954" stroke-width="7"/>
+            <path d="M-24-23L0-42L24-23Z" fill="#753451"/>
+            <path d="M-24-26L0-44L24-26" stroke="white" fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M-12-16V-6M0-16V0M12-16V-6" stroke="#ffdf72" stroke-width="6"/>
+            <circle cy="-30" r="4" fill="#ffea96"/>
+          </g>
+        </defs>
         <rect width="400" height="420" fill="url(#sky)"/>
-        <circle cx="336" cy="44" r="36" fill="#fff4d6" opacity=".6"/><circle cx="336" cy="44" r="19" fill="#ffefb8"/>
-        <g class="cloud"><path d="M52 64a13 13 0 0 1 24-7a11 11 0 0 1 19 6a9 9 0 0 1-1 18H54a9 9 0 0 1-2-17z" fill="#fff"/></g>
-        <g class="cloud" style="animation-duration:80s"><path d="M196 34a10 10 0 0 1 18-5a9 9 0 0 1 15 5a7 7 0 0 1-1 14h-31a7 7 0 0 1-1-14z" fill="#fff" opacity=".85"/></g>
-        <g class="cloud" style="animation-duration:70s;animation-direction:alternate-reverse"><path d="M318 136a10 10 0 0 1 18-5a9 9 0 0 1 15 5a7 7 0 0 1-1 14h-31a7 7 0 0 1-1-14z" fill="#fff" opacity=".8"/></g>
-        <path d="M0 236C70 214 130 232 200 222S330 214 400 224V420H0z" fill="#e2efe2"/>
-        <path d="M0 290C90 268 170 292 260 278S360 270 400 280V420H0z" fill="#cbe6d0"/>
-        <g fill="#a9d6b4"><circle cx="320" cy="272" r="7"/><circle cx="332" cy="267" r="9"/><circle cx="346" cy="272" r="6"/><circle cx="374" cy="264" r="7"/></g>
-        <path d="M0 352C100 336 220 356 400 340V420H0z" fill="#b5ddbf"/>
+        <circle cx="308" cy="47" r="57" fill="url(#moonlight)" opacity=".65"/>
+        <circle cx="308" cy="47" r="23" fill="#fff5bb"/>
+        <path d="M295 45q3 4 6 0m14 0q3 4 6 0m-17 6q4 5 8 0" stroke="#a16055" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+        <g fill="#ffbaa0"><ellipse cx="296" cy="51" rx="4" ry="2"/><ellipse cx="320" cy="51" rx="4" ry="2"/></g>
+        <use href="#glint" x="30" y="54"/><use href="#glint" x="135" y="23"/><use href="#glint" x="243" y="41"/>
+        <use href="#glint" x="360" y="68"/><use href="#glint" x="272" y="98"/><use href="#glint" x="106" y="114"/>
+        <!-- The reins, runners and tiny sleigh pilot travel together behind either set of actors. -->
+        <g class="flight">
+          <g class="sleigh">
+            <use href="#glint" x="-37" y="3"/><use href="#glint" x="-23" y="-8"/><use href="#glint" x="-13" y="10"/>
+            <path d="M27-3Q55 13 83-7Q104 2 133-15" fill="none" stroke="#ffda5c" stroke-width="1.8"/>
+            <use href="#reindeer" x="74" y="-6" color="#482435"/>
+            <use href="#reindeer" x="125" y="-14" color="#ff1637"/>
+            <use href="#parcel" transform="translate(3 -2) rotate(-16) scale(.76)" color="#21bd95"/>
+            <use href="#parcel" transform="translate(11 -3) rotate(6) scale(.6)" color="#ff6c8a"/>
+            <g transform="translate(24 -15)">
+              <circle cx="-10" cy="-4" r="4" fill="#ffab9b"/><circle cx="10" cy="-4" r="4" fill="#ffab9b"/>
+              <ellipse rx="13" ry="11" fill="#fff9e6"/>
+              <ellipse cx="-5" cy="-2" rx="6" ry="7" fill="#79606b"/>
+              <circle cx="-4" r="1.7" fill="#321d27"/><circle cx="6" r="1.7" fill="#321d27"/>
+              <ellipse cx="1" cy="3" rx="2.5" ry="1.8" fill="#fa7891"/>
+              <use href="#cap" transform="translate(0 -8) scale(-.62 .62)"/>
+            </g>
+            <path d="M-5 15H34Q46 15 46 6M6 14L9 8M30 14L28 8" stroke="#ffdc65" stroke-width="3" stroke-linecap="round" fill="none"/>
+            <path d="M-10-14Q-1-16 8-6Q19 0 38-7Q39 9 28 10H6Q-5 8-10-14Z" fill="#e71942" stroke="#ffda61" stroke-width="2.4"/>
+            <path d="M14 2q3-4 5 0q2-4 5 0q0 3-5 5q-5-2-5-5" fill="#fff0a4"/>
+          </g>
+        </g>
+        <path d="M0 143Q79 108 174 149T400 114V420H0Z" fill="#bdbce6"/>
+        <g fill="#8389c6">
+          <use href="#grove" transform="translate(82 154) scale(.7)"/><use href="#grove" transform="translate(207 161) scale(.5)"/>
+          <use href="#grove" transform="translate(287 152) scale(.87)"/><use href="#grove" transform="translate(370 145) scale(.75)"/>
+        </g>
+        <path d="M0 137C98 115 185 187 312 141Q370 122 400 134V420H0Z" fill="#e2e5ff"/>
+        <use href="#cottage" transform="translate(308 151) scale(.58)"/><use href="#cottage" transform="translate(349 151) scale(.92)"/>
+        <path d="M0 176Q100 141 168 165T315 151Q360 140 400 161V420H0Z" fill="#fff6f5"/>
+        <g fill="#5783a0">
+          <use href="#grove" transform="translate(105 176) scale(.56)"/><use href="#grove" transform="translate(361 186) scale(1.14)"/>
+        </g>
+        <path d="M0 176Q55 162 197 185T400 175V420H0Z" fill="#c6ddf7"/>
+        <path d="M0 246Q100 182 245 216T400 210V420H0Z" fill="#e7f6ff"/>
+        <path d="M0 297Q80 262 240 281T400 267V420H0Z" fill="#b4d5f0"/>
+        <use href="#grove" x="327" y="336" fill="#729db6"/>
+        <path d="M0 348Q100 305 209 340T400 320V420H0Z" fill="#eefaff"/>
       </svg>
       <svg id="world" viewBox="0 0 400 700" aria-hidden="true">
         <defs>
-          <linearGradient id="rock" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0c4ae"/><stop offset="1" stop-color="#d99d8a"/></linearGradient>
+          <g id="cane" fill="none" stroke-linecap="round">
+            <path d="M0 0V-38A9 9 0 1 1 18-38" stroke="#ad2846" stroke-width="10"/>
+            <path d="M0 0V-38A9 9 0 1 1 18-38" stroke="#fffdf5" stroke-width="8"/>
+            <path d="M0 0V-38A9 9 0 1 1 18-38" stroke="#ef2545" stroke-width="8" stroke-dasharray="6 6" stroke-linecap="butt"/>
+            <path d="M-1-4V-37" stroke="white" stroke-width="1.5" opacity=".5"/>
+          </g>
+          <g id="fir">
+            <path d="M0 0V-30" stroke="#833c37" stroke-width="12"/>
+            <path id="bough" d="M0-76Q-19-40-42-23Q-44-15-28-18Q-18-8-8-14Q0-7 12-15Q27-10 30-18Q49-14 41-24Q14-48 0-76" fill="#116054"/>
+            <path d="M-39-25Q-26-19-14-24Q0-16 10-23Q28-18 39-26" fill="none" stroke="#ffe16d" stroke-width="2"/>
+            <use href="#bough" transform="translate(0 -26) scale(.82)" />
+            <path d="M-29-47Q-9-37 28-55" stroke="#ffdb60" stroke-width="2.4" fill="none"/>
+            <path d="M0-110Q-13-81-27-70Q-28-64-14-65Q0-58 12-66Q30-62 27-70Q13-83 0-110" fill="#168168"/>
+            <path d="M-15-82L0-110L16-82Q12-78 6-82Q0-76-4-82Q-11-78-15-82" fill="#fff"/>
+            <g fill="#fa3553" stroke="#ffb28b"><circle cx="-9" cy="-68" r="4"/><circle cx="14" cy="-51" r="5"/><circle cx="-17" cy="-36" r="5"/><circle cx="20" cy="-24" r="4"/></g>
+            <g fill="#fff7a1"><circle cx="9" cy="-74" r="3"/><circle cx="-12" cy="-52" r="3.5"/><circle cx="4" cy="-31" r="4"/><circle cx="-27" cy="-22" r="3"/></g>
+            <g fill="#6decee"><circle cx="-1" cy="-57" r="3"/><circle cx="24" cy="-41" r="3"/><circle cx="-7" cy="-22" r="3"/></g>
+            <circle cy="-108" r="24" fill="url(#moonlight)" opacity=".7"/>
+            <path d="M0-120L4-112L13-111L6-104L8-96L0-100L-8-96L-6-104L-13-111L-4-112Z" fill="#ffe455" stroke="#fff7af" stroke-width="2" stroke-linejoin="round"/>
+          </g>
+          <g id="lights">
+            <path d="M0 0Q30 24 60 0" fill="none" stroke="#164448" stroke-width="2.6"/>
+            <g stroke="#fff9bf"><circle cx="8" cy="8" r="3.6" fill="#ff3058"/><circle cx="22" cy="14" r="3.6" fill="#ffd23d"/>
+              <circle cx="38" cy="14" r="3.6" fill="#3de5ec"/><circle cx="52" cy="8" r="3.6" fill="#ff81af"/></g>
+          </g>
+          <g id="snowman">
+            <ellipse cy="-12" rx="18" ry="14" fill="#f7fcff" stroke="#accce5"/>
+            <path d="M-14-16L-28-28M-23-23L-30-22M14-16L26-31M21-24L29-25" fill="none" stroke="#8b514e" stroke-width="3" stroke-linecap="round"/>
+            <circle cy="-35" r="14" fill="white" stroke="#accce5"/>
+            <path d="M-11-24Q0-20 12-24M8-21L13-11" stroke="#df2445" stroke-width="6" fill="none" stroke-linecap="round"/>
+            <g fill="#332944"><circle cy="-14" r="2"/><circle cy="-7" r="2"/><circle cx="-8" cy="-36" r="1.8"/><circle cx="2" cy="-36" r="1.8"/></g>
+            <path d="M-4-34L-20-31L-4-29Z" fill="#ff852a"/>
+            <use href="#cap" transform="translate(2 -45) rotate(7) scale(.8)"/>
+          </g>
+          <linearGradient id="rock" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5986a0"/><stop offset="1" stop-color="#415476"/></linearGradient>
           <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d6a46c"/><stop offset="1" stop-color="#b47e4a"/></linearGradient>
           <linearGradient id="hayG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6d77a"/><stop offset="1" stop-color="#e2b54e"/></linearGradient>
           <clipPath id="pigClip"><ellipse cx="0" cy="-25" rx="29" ry="25"/></clipPath>
-          <!-- whoever is still inside the log shows only through its mouth -->
-          <clipPath id="logMouth"><ellipse cx="80" cy="190" rx="11" ry="22"/><rect x="80" width="320" height="700"/><rect y="560" width="400" height="140"/></clipPath>
+          <!-- The narrow opening above the rim lets the peeking pig’s hat show. -->
+          <clipPath id="logMouth"><ellipse cx="80" cy="190" rx="11" ry="22"/><rect x="68" y="139" width="12" height="29"/><rect x="80" width="320" height="700"/><rect y="560" width="400" height="140"/></clipPath>
         </defs>
         <!-- clifftop meadow, cliff face and the yard far below -->
         <path d="M0 214H300C309 228 296 262 302 300C308 342 292 384 298 432C304 482 290 524 298 572C302 602 296 626 300 650H0z" fill="url(#rock)"/>
-        <path d="M0 318C90 308 190 324 298 314M0 446C80 436 200 452 296 444M0 560C100 552 200 566 298 558" stroke="#cf8f7b" stroke-width="3" fill="none" stroke-linecap="round" opacity=".45"/>
-        <g fill="#e3a995" opacity=".7"><ellipse cx="60" cy="270" rx="16" ry="8"/><ellipse cx="200" cy="380" rx="22" ry="9"/><ellipse cx="110" cy="500" rx="18" ry="8"/><ellipse cx="240" cy="610" rx="16" ry="7"/></g>
-        <path d="M-4 207C70 201 150 211 222 206S292 206 305 211C311 215 306 223 296 223H-4z" fill="#8fd08f"/>
-        <path d="M-4 220C80 226 200 227 296 223" stroke="#5da271" stroke-width="3" fill="none" stroke-linecap="round"/>
-        <g fill="#ff9fc3"><circle cx="112" cy="206" r="3"/><circle cx="196" cy="205" r="2.6"/><circle cx="236" cy="207" r="2.4"/></g>
-        <g fill="#fff"><circle cx="126" cy="208" r="2.4"/><circle cx="208" cy="206" r="2.2"/></g>
-        <path d="M0 642C90 634 210 648 400 636V700H0z" fill="#93d495"/>
-        <g stroke="#b88355" stroke-linecap="round" fill="none"><path d="M28 616V644M76 614V644M124 616V644" stroke-width="5"/><path d="M24 624H130M24 636H130" stroke-width="4"/></g>
-        <g fill="#ff9fc3"><circle cx="160" cy="652" r="3"/><circle cx="214" cy="660" r="2.6"/></g>
+        <path d="M0 318C90 308 190 324 298 314M0 446C80 436 200 452 296 444M0 560C100 552 200 566 298 558" stroke="#729abb" stroke-width="3" fill="none" stroke-linecap="round" opacity=".45"/>
+        <g fill="#7197ad" opacity=".7"><ellipse cx="60" cy="270" rx="16" ry="8"/><ellipse cx="200" cy="380" rx="22" ry="9"/><ellipse cx="110" cy="500" rx="18" ry="8"/><ellipse cx="240" cy="610" rx="16" ry="7"/></g>
+        <path d="M-4 201Q12 184 49 187Q131 192 177 189T263 189Q305 192 307 213Q306 226 281 225H0Z" fill="#c1e1f4"/>
+        <path d="M-4 201Q12 184 49 187Q131 192 177 189T263 189Q305 192 307 213Q300 220 284 216Q267 224 254 217H0Z" fill="#fff"/>
+        <use href="#fir" transform="translate(48 190) scale(1.05)"/>
+        <use href="#cane" transform="translate(113 190) rotate(10) scale(.8)"/>
+        <use href="#snowman" transform="translate(262 191) scale(.86)"/>
+        <use href="#cane" transform="translate(237 208) rotate(-12) scale(-1 1)"/>
+        <use href="#parcel" x="258" y="209" color="#e92956"/>
+        <use href="#parcel" transform="translate(278 212) scale(.78)" color="#0cae93"/>
+        <g transform="translate(0 220)">
+          <use href="#lights"/><use href="#lights" x="60"/><use href="#lights" x="120"/><use href="#lights" x="180"/><use href="#lights" x="240"/>
+        </g>
+        <path d="M0 642C90 634 210 648 400 636V700H0z" fill="#edfaff"/>
+        <use href="#fir" x="62" y="643"/><use href="#cane" transform="translate(139 642) rotate(15)"/>
+        <use href="#snowman" x="199" y="645"/>
+        <use href="#parcel" x="41" y="647" color="#eb2853"/><use href="#parcel" x="72" y="652" color="#0cae93"/>
         <!-- hay pile: hidden until the first landing -->
         <g id="hayBack" style="opacity:0">
           <g transform="translate(335 700)"><g id="hayBackSq"><path d="M-72 2C-68-62-40-90 0-98S68-60 70 2z" fill="#e7bd57"/><path d="M-40-70l-8-10M-10-88l-2-12M22-84l8-10M48-60l10-6" stroke="#c99a3a" stroke-width="2.4" stroke-linecap="round"/></g></g>
@@ -72,14 +205,15 @@
         <path d="M10 168H80A11 22 0 0 0 80 212H10A9 22 0 0 1 10 168z" fill="#b57f55"/>
         <path d="M16 179H66M22 191H60M16 202H66" stroke="#93613d" stroke-width="2" stroke-linecap="round" opacity=".6"/>
         <path d="M80 212A11 22 0 0 1 80 168" fill="none" stroke="#cf9f70" stroke-width="3"/>
-        <path d="M28 169c4-8 15-8 19 0z" fill="#7cc47f"/><circle cx="52" cy="166" r="3" fill="#ff9fc3"/>
+        <path d="M7 169Q7 161 20 163Q30 155 44 162Q53 154 63 162Q78 160 79 169Q68 168 64 173Q56 179 52 170Q20 166 7 169" fill="white"/>
+        <use href="#lights" transform="translate(9 172) scale(.93)"/>
         <!-- gallows, built piece by piece -->
         <g id="pDeckBack" style="opacity:0">
           <path d="M264 196V214M296 196V212M300 258L352 197" stroke="#9a6a3f" stroke-width="6" stroke-linecap="round"/>
           <g fill="url(#wood)" stroke="#8a5a35" stroke-width="1.5"><rect x="228" y="204" width="12" height="9" rx="2"/><rect x="238" y="196" width="12" height="17" rx="2"/><rect x="248" y="188" width="10" height="25" rx="2"/></g>
         </g>
         <g transform="translate(280 189)"><g id="pPost" style="opacity:0"><rect x="-6" y="-122" width="12" height="122" rx="3" fill="url(#wood)" stroke="#8a5a35" stroke-width="1.5"/><path d="M-1-110V-20" stroke="#a87444" stroke-width="1.5" opacity=".6"/></g></g>
-        <g transform="translate(270 66)"><g id="pBeam" style="opacity:0"><rect width="92" height="11" rx="3" fill="url(#wood)" stroke="#8a5a35" stroke-width="1.5"/><circle cx="10" cy="5.5" r="1.6" fill="#8a5a35"/><circle cx="62" cy="5.5" r="1.6" fill="#8a5a35"/></g></g>
+        <g transform="translate(270 66)"><g id="pBeam" style="opacity:0"><rect width="92" height="11" rx="3" fill="url(#wood)" stroke="#8a5a35" stroke-width="1.5"/><circle cx="10" cy="5.5" r="1.6" fill="#8a5a35"/><circle cx="62" cy="5.5" r="1.6" fill="#8a5a35"/><path d="M1 0Q20-7 46-3T91 0" fill="white" stroke="white" stroke-width="5" stroke-linecap="round"/></g></g>
         <g transform="translate(280 112)"><g id="pBrace" style="opacity:0"><rect y="-3.5" width="50" height="7" rx="3" transform="rotate(-44)" fill="url(#wood)" stroke="#8a5a35" stroke-width="1.5"/></g></g>
         <!-- rope and pig swing together about the beam -->
         <g transform="translate(332 77)"><g id="swing"><g transform="translate(-332 -77)">
@@ -103,6 +237,17 @@
         <g transform="translate(374 102)"><g id="gulp" style="opacity:0"><path d="M-12 7l-7 9 12-6z" fill="#fff" stroke="#e14e87" stroke-width="1.5" stroke-linejoin="round"/><rect x="-21" y="-11" width="42" height="20" rx="10" fill="#fff" stroke="#e14e87" stroke-width="1.5"/><text y="3.6" text-anchor="middle" font-size="10.5" font-weight="800" fill="#8c2a51">gulp!</text></g></g>
       </svg>
     </div>
+    <svg id="snow" viewBox="0 0 400 260" aria-hidden="true" fill="white">
+      <defs>
+        <pattern id="flakes" width="136" height="130" patternUnits="userSpaceOnUse">
+          <circle cx="6" cy="44" r="1.6"/><circle cx="80" cy="22" r="1"/><circle cx="28" cy="16" r="1.2"/>
+          <circle cx="114" cy="57" r="1.3"/><circle cx="69" cy="81" r="1.6"/><circle cx="37" cy="118" r="1"/>
+          <circle cx="123" cy="98" r="2"/><circle cx="43" cy="66" r="2"/><circle cx="17" cy="92" r=".8"/>
+        </pattern>
+      </defs>
+      <rect class="flakes" y="-130" width="400" height="390" fill="url(#flakes)"/>
+      <g transform="translate(357 0) scale(-.67 .67)"><rect class="flakes far" y="-130" x="-70" width="604" height="520" fill="url(#flakes)"/></g>
+    </svg>
     <div class="hud">
       <div id="pips" role="img" aria-label="chances left"></div>
       <div id="treatchip" aria-label="Treats this game"><span aria-hidden="true">🥕</span><b id="treatN">0</b></div>

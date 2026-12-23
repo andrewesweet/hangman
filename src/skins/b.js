@@ -4,7 +4,7 @@
    soft landing in the hay. The engine owns words, rules, storage and
    the keyboard; this file runs the scene, the sounds and the copy.
    ===================================================================== */
-Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", theme: "#fde3ee", fit: "newBtn"}, (ctx, root) => {
+Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", theme: "#f1fcf9", fit: "newBtn"}, (ctx, root) => {
   const {setTimeout, clearTimeout} = ctx.timers;
   const STORE_HAY = "hangman-b:hayseen";
   let game = null, started = false;
@@ -96,7 +96,13 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
     press(){ tone(520,0.08,0,"triangle",0.03); },
     right(){ tone(660,0.12,0,"sine",0.05); tone(880,0.14,0.09,"sine",0.05); }, /* wheek-ish rise */
     wrong(){ tone(220,0.18,0,"sawtooth",0.02); },
-    win(){ [523,659,784,1047].forEach((f,i)=>tone(f,0.22,i*0.11,"triangle",0.05)); },
+    win(){
+      /* The first line of We Wish You a Merry Christmas, with a high bell overtone. */
+      for(const [beat,f] of [[0,523],[2,698],[4,698],[5,784],[6,698],[7,659],[8,587]]){
+        tone(f,.38,beat*.14,"sine",.055);
+        tone(f*3,.14,beat*.14,"sine",.012);
+      }
+    },
     crunch(){ tone(1500,0.03,0,"square",0.012); tone(1150,0.03,0.05,"square",0.012); },
     knock(){ tone(190,0.09,0,"triangle",0.07); tone(95,0.12,0.01,"sine",0.06); },
     zip(){ sweep(520,240,0.35,0,"triangle",0.025); },
@@ -188,6 +194,7 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
     <g class="m-scared"><circle cx="-10" cy="-30" r="5.6" fill="#fff" stroke="#2a1520" stroke-width="1.2"/><circle cx="10" cy="-30" r="5.6" fill="#fff" stroke="#2a1520" stroke-width="1.2"/><g class="pupils"><circle cx="-10" cy="-29.5" r="2.2" fill="#2a1520"/><circle cx="10" cy="-29.5" r="2.2" fill="#2a1520"/></g><path d="M-16-40L-6-44M16-40L6-44" stroke="#2a1520" stroke-width="1.9" stroke-linecap="round"/><ellipse cx="0" cy="-15.5" rx="2.6" ry="3.2" fill="#7a2f48"/></g>
     <g class="m-joy"><path d="M-14-29q4-6 8 0M6-29q4-6 8 0" stroke="#2a1520" stroke-width="2.3" fill="none" stroke-linecap="round"/><path d="M-6-18.5q6 8 12 0z" fill="#7a2f48"/><path d="M-3.2-15q3.2 2.6 6.4 0" fill="#f58fab"/></g>
     <g class="sw"><path class="drip" d="M25-47q3.4 5.4 0 7.6q-3.4-2.2 0-7.6z" fill="#b6e2f7" stroke="#78bde0" stroke-width=".8"/></g>
+    <use class="santa" href="#cap" transform="translate(0 -47) rotate(${buddy?8:-8}) scale(${buddy?-1:1} 1)"/>
     <g class="hb"><path d="M-9-49l-6-7M1-50l2-9M9-48l7-5" stroke="#d6a640" stroke-width="2" stroke-linecap="round"/></g>
     <g class="prop p-hat"><ellipse cx="0" cy="-47" rx="24" ry="5.5" fill="#efcd70" stroke="#c99a3a" stroke-width="1.2"/><path d="M-12-48C-12-62 12-62 12-48z" fill="#f4d985" stroke="#c99a3a" stroke-width="1.2"/><rect x="-12" y="-52" width="24" height="3.4" fill="#e14e87"/></g>
     <g class="prop p-shades"><path d="M-10-23C-21-30-19-40-10-35.5C-1-40 1-30-10-23zM10-23C-1-30 1-40 10-35.5C19-40 21-30 10-23z" fill="#3a1d2b" stroke="#e14e87" stroke-width="2.2" stroke-linejoin="round"/><path d="M-2.5-33h5" stroke="#e14e87" stroke-width="2.2"/><path d="M-15-33q2-2 4-1M5-33q2-2 4-1" stroke="#fff" stroke-width="1.3" opacity=".6" fill="none" stroke-linecap="round"/></g>
@@ -220,7 +227,7 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
     for(const [id,kind] of [["heroArt",c.hero],["buddyArt",c.buddy]]){
       const el=$(id); if(el.dataset.kind!==kind){ el.innerHTML=pigArt(kind,id!=="heroArt"); el.dataset.kind=kind; }
     }
-    $("stage").setAttribute("aria-label","Guinea pig scene: "+NAMES[c.hero]+" in the middle, "+NAMES[c.buddy]+" peeking from her log");
+    $("stage").setAttribute("aria-label","Christmas sleigh above "+NAMES[c.hero]+" in the middle, "+NAMES[c.buddy]+" peeking from her log");
   }
 
   function freeze(el){
@@ -676,7 +683,7 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
   function confetti(){
     if(reduced()) return;
     const r=$("stage").getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height*.35;
-    const cols=["#e14e87","#f9a8c9","#e8a93d","#5da271","#ffffff","#b93a6c"];
+    const cols=["#eb2348","#ff8295","#ffcf43","#139875","#ffffff","#1a675c"];
     for(let i=0;i<28;i++){
       const d=document.createElement("div"); d.className="confetti"; d.style.background=cols[i%cols.length];
       $("fx").appendChild(d);
@@ -796,7 +803,7 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
     const w=game.entry.answer;
     if(out.won){
       Snd.win();
-      toast("🎉 "+w+" — the piggies popcorn with joy!");
+      toast("🎄 "+w+" — we wheek you a Merry Christmas!");
       say("Solved: "+w+".");
       celebrateTiles(); confetti(); sceneWin();
     } else {
@@ -1016,6 +1023,8 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
       ev("log mouth is open: hollow shows across the whole opening",()=>[74,80,86].map(x=>atLog(BUDDY.hide,x,190)===$("logHollow")),[true,true,true]);
       ev("peeking onlooker shows through the mouth, not cut off at its middle",()=>$("buddy").contains(atLog(BUDDY.peek,76,192)),true);
       ev("ducked onlooker is out of sight in the mouth",()=>{ for(let x=69;x<=91;x++) for(let y=168;y<=212;y+=2) { const h=atLog(BUDDY.hide,x,y); if(!h||$("buddy").contains(h)) return x+","+y; } return "hidden"; },"hidden");
+      ev("the onlooker’s hat clears the log when peeking and hides with her",()=>
+        [BUDDY.peek,BUDDY.hide].map(x=>$("buddy").contains(atLog(x,78,161))),[true,false]);
       ev("log rim not drawn over the peeking onlooker",()=>$("buddy").contains(atLog(BUDDY.peek,91,190)),true);
       if(theatre) $("cam").classList.add("diorama");
       ev("hay hidden when the scene is set up",()=>[$("hayBack").style.opacity,$("hayFront").style.opacity],["0","0"]);
