@@ -45,7 +45,7 @@ function pigMeshes(gl){
       }
       if(finish==3){
         float fade=smoothstep(-170.,160.,point.z);
-        base=mix(base,vec3(.43,.77,.54),fade);
+        base=mix(base,vec3(.98,.99,1.),fade);
       }
       if(finish==4){
         pixel=vec4(base,.33*max(0.,1.-dot(local.xz,local.xz)));
@@ -195,6 +195,18 @@ function pigDiorama(gl,backdrop){
       if(art.sweat) ball(0x7ed8fc,36,14+2*sin(t*5),20,3,6,3,-.25);
       if(art.hay) for(let i=-1;i<=1;i++) ball(0xf2b93e,11*i,35,8,1.6,9,1.5,-i*.67-.15);
       if(asleep) for(let i=0;i<3;i++) ball(0xfff8ef,42+i*6,18+i*10+sin(time*4+i)*2,30,2+i);
+      if(!art.hay&&!art.harness) group(0,32,0,()=>{
+        const side=buddy?-1:1;
+        ball(berry,0,8,0,23,17,22);
+        ball(berry,side*9,18,0,17,13,16,-side*.32);
+        ball(berry,side*22,18,0,15,9,10,-side*.6);
+        ball(white,side*33,10,1,8);
+        ball(white,0,0,0,28,6,25);
+        for(let i=0;i<16;i++){
+          const a=i*PI/8;
+          ball(white,22*sin(a),0,19*cos(a),6.8,6,6.8);
+        }
+      },buddy?-.14:.14);
       accessories(art.prop,wiggle,calm?1:min(1,(t-propTime)*2.2));
     },tilt,turn,-.25+sniff*.37+nap*.43+groom*.25+abs(look)*.24);
   }
@@ -279,7 +291,7 @@ function pigDiorama(gl,backdrop){
   }
 
 
-  const leaf=0x61b674, wood=0xb57548, honey=0xe9ab66, gold=0xffc341;
+  const berry=0xe51d42, frost=0xe0f4ff, leaf=0x61b674, wood=0xb57548, honey=0xe9ab66, gold=0xffc341;
   const flowers=[0xff80ae,0xfffaf0,0xffcb47,0xfffbe0,0xe8a1ec];
   function flower(x,y,z,col,r){
     for(let i=0;i<5;i++){
@@ -301,26 +313,48 @@ function pigDiorama(gl,backdrop){
     ball(0xfb645f,x,r*1.42,z,r,r*.69,r,-.12);
     for(let i=-1;i<=1;i++) ball(cream,x+r*.53*i,r*(1.7-.24*i*i),z+r*.76,r*.17);
   }
-  function tree(x,z,k,blossom){
-    shadow(x,0,z,65*k,44*k);
+  function tree(x,z,k){
+    shadow(x,0,z,53*k,38*k);
     group(x,0,z,()=>{
-      box(wood,0,42,0,9,46,9,-.07);
-      for(const s of sides) box(wood,s*12,53,0,5,22,6,-s*.75);
-      const greens=blossom?[0xf5789b,0xff93b5,0xffacc1]:[0x55b785,0x82d276,0xabe373];
-      for(let i=0;i<6;i++){
-        const a=2*PI*i/6;
-        ball(greens[i%3],sin(a)*28,94+cos(a)*26,-5,35,32,34);
-      }
-      ball(greens[1],-5,98,18,41,39,30);
-      for(let i=0;i<9;i++){
-        const a=i*2.4,r=14+i*4,u=sin(a)*r,v=98+cos(a)*r;
-        if(blossom) flower(u,v,47-i,0xffdeea,5);
-        else{
-          ball(0xff6d76,u,v,48-i,6.1,6.6,6);
-          ball(leaf,u+3,v+6,48-i,4,2,2,.65);
+      box(wood,0,24,0,8,26,8);
+      for(let i=0;i<4;i++){
+        const y=35+i*23, r=54-i*11;
+        ball(i%2?0x177562:0x0c6157,0,y,0,r,24,r*.8);
+        ball(frost,0,y+12,0,r*.87,14,r*.74);
+        for(let j=-2;j<=2;j++){
+          const a=j*.55+i*.17;
+          ball(lights[(j+2+i)%4],sin(a)*r,y-5*cos(a*2),cos(a)*r*.8,5);
         }
       }
+      group(0,131,0,()=>{
+        ball(gold,0,0,0,8,8,5);
+        for(let j=0;j<5;j++){
+          const a=j*2*PI/5;
+          for(let i=0;i<4;i++){
+            const r=6+3*i;
+            ball(gold,r*sin(a),r*cos(a),0,5-i,5-i,4-i*.5,-a);
+          }
+        }
+      },0,0,-.26);
     },0,0,0,k);
+  }
+  const lights=[berry,0xffda50,0x4ddfe9,0xff84bd];
+  function candyCane(x,z,side){
+    shadow(x,0,z,11,8);
+    group(x,0,z,()=>{
+      for(let i=0;i<11;i++) ball(i%2?berry:white,0,i*5,0,5,5.7,5);
+      for(let i=1;i<=8;i++){
+        const a=i*PI/8;
+        ball(i%2?berry:white,side*13*(1-cos(a)),50+13*sin(a),0,5,5.7,5,-side*a);
+      }
+    },-side*.16);
+  }
+  function parcel(x,z,col){
+    shadow(x,0,z,24,19);
+    box(col,x,13,z,15,13,13);
+    box(col,x,24,z,16,4,14);
+    box(gold,x,14,z,3,14,14.5);
+    for(const side of sides) ball(gold,x+side*5,31,z,7,3,4,side*.5);
   }
   function hutch(x,z,k){
     group(x,0,z,()=>{
@@ -330,7 +364,7 @@ function pigDiorama(gl,backdrop){
       box(cream,0,57,0,32,32,28,PI/4);
       for(const s of sides){
         box(0xd15376,s*29,74,0,42,6,39,-s*.62);
-        for(let i=-3;i<=3;i++) box(i%2?0xf97c95:0xff8f9f,s*30,78,i*11,42,5,5.7,-s*.62);
+        for(let i=-3;i<=3;i++) box(i%2?frost:white,s*30,78,i*11,42,5,5.7,-s*.62);
         box(cream,s*30,74,40,42,4,3,-s*.62);
         box(cream,s*45,27,34,4,28,4);
       }
@@ -340,62 +374,11 @@ function pigDiorama(gl,backdrop){
         ball(col,-18,27,34+i*2,r,r,2);
       }
       box(cream,20,28,34,14,14,2);
-      for(const s of sides) for(const u of sides) box(0x83c8d2,20+s*5.5,28+u*5.5,37,4.6,4.6,1);
+      for(const s of sides) for(const u of sides) box(0xffc747,20+s*5.5,28+u*5.5,37,4.6,4.6,1);
       box(wood,20,13,37,17,2,4);
       heart(pink,0,65,32,11);
       for(let i=-1;i<=1;i++) flower(20+i*9,16,41,flowers[i+1],5);
     },0,-.29,0,k);
-  }
-  function cloud(x,y,r){
-    group(x,212-y-.27*710,-710,()=>{
-      ball(cream,0,0,0,38,10,13);
-      ball(cream,-9,7,0,15,15,15);
-      ball(cream,9,4,0,13,12,12);
-    },0,0,0,r);
-  }
-  function sky(pan){
-    group(-16*pan,87*pan,0,()=>{
-      cloud(42,52,1.13);
-      cloud(383,57,.86);
-      group(234,212-41-.27*780,-780,()=>{
-        for(let i=0;i<12;i++){
-          const a=i*PI/6;
-          ball(0xffcf54,sin(a)*29,cos(a)*29,0,2,4.5,2,-a);
-        }
-        ball(0xffdd59,0,0,0,22);
-        for(const s of sides){
-          ball(0x8b4734,s*7,0,21,1.8,2.9,1.6);
-          ball(0xff9a72,s*12,-4,18,3.4,2,2);
-        }
-        smile(0x9a512f,0,-5,22,4,2,1.15);
-      },0,0,-.26);
-    });
-    group(-32*pan,119*pan,0,()=>{
-      for(let i=0;i<5;i++){
-        const z=-610+i*48;
-        ball([0xc7d9b6,0xb5dcae,0xa9daa1,0x96d2ad,0x89cd9b][i],
-          [51,285,183,399,-13][i],212-156+.27*z,z,151,[65,75,53,68,51][i],86);
-      }
-      ball(0xabdbab,403,-184,-388,320,141,62);
-      ball(0x95d4aa,258,-262,-359,325,153,55);
-      ball(0x80c6a1,525,-326,-333,300,160,45);
-      for(const [x,y,r] of [[303,-103,11],[320,-106,8],[380,-84,17],[405,-81,11],[437,-80,9]]){
-        box(0x96af80,x,y,-312,1.6,r,1.6);
-        ball(0x71b992,x,y+r,-312,r,r*1.35,r);
-        ball(0x91cc99,x-3,y+r*1.5,-308,r*.77);
-      }
-    });
-  }
-  function butterfly(x,y,z,col,phase){
-    const a=t*1.8+phase;
-    group(x+sin(a)*19,y+sin(a*1.7)*10,z+cos(a)*11,()=>{
-      for(const s of sides) group(0,0,0,()=>{
-        ball(col,s*6,4,0,5,7,2,-s*.69);
-        ball(col,s*4,-3,0,3.7,4,2,s*.55);
-        ball(cream,s*7,5,2,1.8);
-      },0,s*(.55+.65*sin(t*16+phase)));
-      ball(ink,0,0,0,1.5,5,1.5);
-    },.38*cos(a),.4*sin(a));
   }
   function fence(start,n){
     for(let i=0;i<2;i++) box(0xf2c58a,start+12*(n-1),9+i*12,-193,12*n,3,3);
@@ -403,41 +386,28 @@ function pigDiorama(gl,backdrop){
       const x=start+i*24;
       box(cream,x,14,-187,5.8,15,4);
       ball(cream,x,28,-187,5.8,6.2,4);
-      ball(i%2?0x77c882:0x97d975,x,4,-167,20,10+7*(i%3),23);
+      ball(i%2?frost:white,x,4,-167,20,10+7*(i%3),23);
     }
   }
   function meadow(){
-    box(0xb4dc8c,83,-9,-122,201,9,167,0,0,0,3);
+    box(frost,83,-9,-122,201,9,167,0,0,0,3);
     fence(1,12);
-    hutch(161,-214,.78);
-    tree(32,-206,.96,false);
-    for(let i=0;i<30;i++){
-      const x=(i*97)%270,z=(i*71)%218-145;
-      ball(i%2?0x91d374:0xc7e982,x,.4,z,3+i%5,.6,3);
-    }
-    for(let i=0;i<13;i++) plant((i*71)%270,-90+22*sin(i*12.9),3.2+i%3,i);
-    for(const [i,x] of [6,25,118,215,263].entries()) plant(x,34+4*cos(i*11),4+i%3,i+3);
-    mushroom(38,34,8); mushroom(50,38,6);
-    shadow(242,0,-65,35,24);
-    ball(0xb47553,242,1,-65,31,3,16);
-    for(let i=-1;i<=1;i++){
-      const x=242+17*i,z=-65-7*(i%2);
-      ball(0xf98b34,x,3,z,7,8,7);
-      for(const s of [-1,0,1]) ball(leaf,x+s*4,14,z,2,7,3,-s*.6);
-    }
+    hutch(150,-171,.49);
+    tree(43,-168,.76);
+    candyCane(88,-116,1);
+    candyCane(262,-104,-1);
+    parcel(244,-66,berry);
+    parcel(270,-54,0x159b88);
     log();
   }
   function yard(){
-    box(0xb4dc8c,304,-17,-42,260,17,246,0,0,0,3);
+    box(frost,304,-17,-42,260,17,246,0,0,0,3);
     fence(256,11);
-    tree(474,-161,.94,true);
-    for(let i=0;i<32;i++){
-      const x=110+(i*97)%400,z=(i*71)%270-92;
-      ball(i%2?0x91d374:0xc7e982,x,.4,z,3+i%5,.6,3);
-    }
-    for(let i=0;i<11;i++) plant(254+i*22,-92+19*sin(i*12.9),4+i%3,i);
-    for(const [i,x] of [105,139,172,226,433,461,487].entries()) plant(x,135+28*cos(i*11),6+i%3,i);
-    mushroom(192,94,14); mushroom(211,111,9);
+    tree(448,-161,.78);
+    candyCane(192,24,1);
+    candyCane(466,28,-1);
+    parcel(176,65,berry);
+    parcel(147,72,0x159b88);
   }
   function log(){
     shadow(36,0,-19,61,57);
@@ -450,9 +420,8 @@ function pigDiorama(gl,backdrop){
       ball(0xfac27e,0,0,44,47,42,12);
       ball(0xd48d52,0,0,49,43,38,10);
       ball(0x693b35,0,0,53,39,35,9);
-      for(let i=-2;i<=2;i++) ball(leaf,i*11,42-i*i*1.2,19,14,6,26);
-      flower(2,50,32,0xff90af,8);
-      flower(-12,48,33,cream,5);
+      for(let i=-2;i<=2;i++) ball(white,i*11,42-i*i*1.2,10,14,7,37);
+      for(let i=0;i<5;i++) ball(lights[i%4],i*10-23,43,43,4);
     },0,.63);
   }
 
@@ -490,6 +459,7 @@ function pigDiorama(gl,backdrop){
     if(beam>0) group(265-30*(1-beam),137,-7,()=>{
       box(wood,51,0,0,53,7,14);
       box(honey,51,2,14,53,5,1);
+      box(white,51,8,0,54,2.6,15);
       for(const x of [11,67]) ball(0x87483b,x,0,15,2.6);
     },0,0,0,1,beam,1);
     if(brace>0) group(276,99,-11,()=>{
@@ -520,22 +490,24 @@ function pigDiorama(gl,backdrop){
     }
   }
   function cliff(){
-    box(0xd69783,42,-224,-116,189,220,144);
+    box(0x456283,42,-224,-116,189,220,144);
     for(let i=0;i<7;i++){
       const y=-39-62*i, edge=278-i*8;
-      box(i%2?0xeab099:0xf1bb9f,edge-201,y,-124,201,32,161);
+      box(i%2?0x5986a0:0x668eab,edge-201,y,-124,201,32,161);
       for(let j=0;j<5;j++){
         const x=(i*37+j*61)%edge;
-        ball(i%2?0xd99d88:0xe4a38b,x,y+16*sin(x),37,7+j*2,4+j,3,.15*cos(x));
+        ball(i%2?0x799eb4:0x7398ae,x,y+16*sin(x),37,7+j*2,4+j,3,.15*cos(x));
       }
     }
-    for(let i=0;i<19;i++) ball(i%2?0x7dcb78:0x8fd37c,i*15,-9,41,14,10+4*sin(i),8);
-    vines(37,-16,48,5);
-    vines(149,-16,48,9);
-    vines(254,-16,48,6);
+    for(let i=0;i<19;i++) ball(i%2?frost:white,i*15,-9,41,14,10+4*sin(i),8);
+    for(let i=0;i<32;i++){
+      const y=-7-8*abs(sin(i*PI/8));
+      ball(0x10554b,i*9,y,51,6,2,2,-.29*cos(i*PI/8)*Math.sign(sin(i*PI/8)));
+      if(i%2) ball(lights[(i-1)/2%4],i*9,y-4,52,4);
+    }
     for(const [x,y] of [[216,-156],[119,-281],[201,-366]]){
-      ball(0xd89677,x,y-9,41,38,16,21);
-      ball(0x84cc76,x,y,41,40,9,24);
+      ball(0x668eab,x,y-9,41,38,16,21);
+      ball(frost,x,y,41,40,9,24);
       group(x,y+6,44,()=>{ mushroom(-11,0,10); plant(10,6,7,1); });
       vines(x-5,y-3,63,5);
     }
@@ -572,10 +544,10 @@ function pigDiorama(gl,backdrop){
     const above=camera.y<270, below=camera.y>180;
     const stable=pan===0||pan===1;
     const key=[gl.canvas.width,gl.canvas.height,pan].join();
+    // Both canvases sit over the SVG sky so the sleigh passes behind the scenery.
     // Keep depth-tested scenery on its own layer while the camera is at rest.
     // During a pan it rejoins the actors so the cliff and hay occlude correctly.
     if(!stable||cached!==key){
-      sky(pan);
       world(()=>{
         cliff();
         if(above) meadow();
@@ -592,20 +564,9 @@ function pigDiorama(gl,backdrop){
         cached="";
       }
     }
-    group(-16*pan,87*pan,0,()=>{
-      cloud(142+sin(t*.15)*16,43,.73);
-      cloud(294+sin(t*.12)*10,50,.48);
-    });
     world(()=>{
-      if(above){
-        platform(frame);
-        butterfly(136,100,-58,0xf567a4,0);
-        butterfly(228,75,-82,0xff9d42,3.5);
-      }
-      if(below) group(335,-440,0,()=>{
-        landing(frame);
-        butterfly(87,89,-82,0xff9d42,3.5);
-      });
+      if(above) platform(frame);
+      if(below) group(335,-440,0,()=>landing(frame));
       actors(frame);
     });
     render(pan===1);

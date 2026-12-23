@@ -1991,9 +1991,9 @@ Hangman.skin("a", {name: "Pen & paper", title: "Hangman · Pen & paper", theme: 
 </script>
 <template id="skin-b"><style>
 :root{
-  --pink-50:#fff5f9; --pink-100:#ffe4ef; --pink-200:#ffc9de; --pink-300:#f9a8c9;
-  --pink-400:#f27ba8; --pink-500:#e14e87; --pink-600:#b93a6c; --pink-700:#8c2a51;
-  --cream:#fffdf7; --ink:#4a2436; --ink-soft:#7c4a5f; --leaf:#5da271; --leaf-dark:#3e7a4f;
+  --mint-50:#edfaf7; --pink-100:#ffeaec; --pink-200:#f9bdc6; --mint-300:#a2d0c9;
+  --pink-400:#f56e83; --pink-500:#e82951; --pink-600:#c92446; --pink-700:#912039;
+  --cream:#fffdf7; --ink:#113e40; --ink-soft:#386367; --leaf:#288576; --leaf-dark:#3e7a4f;
   --gold:#e8a93d; --card:#ffffff;
   --ease-out:cubic-bezier(0.23,1,0.32,1);
   --ease-in-out:cubic-bezier(0.77,0,0.175,1);
@@ -2001,7 +2001,7 @@ Hangman.skin("a", {name: "Pen & paper", title: "Hangman · Pen & paper", theme: 
   --ease-back:cubic-bezier(0.34,1.56,0.64,1);
   --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
   --sal:env(safe-area-inset-left,0px); --sar:env(safe-area-inset-right,0px);
-  --lift:0 1px 0 rgba(140,42,81,.05),0 6px 16px -8px rgba(140,42,81,.32);
+  --lift:0 1px 0 rgba(24,82,82,.05),0 6px 16px -8px rgba(24,82,82,.32);
   --font:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -2009,7 +2009,7 @@ html,body{margin:0;padding:0}
 html{-webkit-text-size-adjust:100%}
 body{
   font-family:var(--font);color:var(--ink);min-height:100dvh;touch-action:manipulation;
-  background:radial-gradient(130% 70% at 50% 0%,#fff 0%,var(--pink-50) 45%,#fbe2ee 100%) fixed;
+  background:radial-gradient(130% 70% at 50% 0%,#fff 0%,var(--mint-50) 45%,#d6efec 100%) fixed;
   padding:var(--sat) var(--sar) var(--sab) var(--sal);
 }
 button{font:inherit;color:inherit;touch-action:manipulation}
@@ -2020,8 +2020,8 @@ button:focus-visible{outline:3px solid var(--pink-500);outline-offset:2px}
 /* ---------- header ---------- */
 header.top{display:flex;align-items:center;gap:6px;min-height:44px}
 .logo{display:flex;align-items:center;gap:8px;margin-right:auto;font-size:19px;font-weight:800;letter-spacing:-0.02em;line-height:1.05}
-.logo svg{width:34px;height:34px;flex:none}
-.logo small{display:block;font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft)}
+.logo svg{width:36px;height:44px;flex:none}
+.logo small{display:block;font-size:clamp(8px,2.5vw,10.5px);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--pink-600)}
 .iconbtn{
   width:44px;height:44px;border:0;border-radius:14px;background:var(--card);box-shadow:var(--lift);color:var(--pink-700);
   display:grid;place-items:center;cursor:pointer;transition:transform 140ms var(--ease-out);
@@ -2041,14 +2041,13 @@ header.top{display:flex;align-items:center;gap:6px;min-height:44px}
   .top:has(#pig3d:not([hidden])) .logo svg{display:none}
 }
 #cam canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#cam.diorama{background:linear-gradient(#ffbbd9,#ffe4df 33%,#fff1ce 54%,#fce2d4)}
-#cam.diorama #bg,#cam.diorama #world>:not(#gulp,#hearts,#strawFx,#dust){visibility:hidden}
+#cam.diorama #world>:not(#gulp,#hearts,#strawFx,#dust){visibility:hidden}
 #cam.diorama #world{pointer-events:none}
 #cam.diorama #hearts{transform:translate(-96px,-38px)}
 #cam.diorama #strawFx{transform:translate(-96px,-20px)}
 #cam.diorama #strawFx text{visibility:hidden}
 /* ---------- mode tabs: segmented control with a sliding pill ---------- */
-.seg{position:relative;display:grid;grid-template-columns:1fr 1fr;margin-top:6px;padding:4px;border-radius:16px;background:#f7d8e5}
+.seg{position:relative;display:grid;grid-template-columns:1fr 1fr;margin-top:6px;padding:4px;border-radius:16px;background:#cce9e4}
 .seg .pill{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:12px;background:var(--card);box-shadow:var(--lift);transition:transform 280ms var(--ease-out)}
 .seg[data-mode="daily"] .pill{transform:translateX(100%)}
 .tab{
@@ -2063,7 +2062,7 @@ header.top{display:flex;align-items:center;gap:6px;min-height:44px}
 #app>#stagebox{flex-shrink:1}
 #stage{
   position:relative;width:min(100cqw,100cqh*400/260);aspect-ratio:400/260;border-radius:24px;overflow:hidden;isolation:isolate;
-  background:#ffe9f1;box-shadow:inset 0 0 0 1px rgba(255,255,255,.7),0 12px 28px -16px rgba(140,42,81,.5);
+  background:#676bbc;box-shadow:inset 0 0 0 1px rgba(255,255,255,.7),0 12px 28px -16px rgba(24,82,82,.5);
 }
 #cam{position:absolute;inset:0}
 #bg,#world{position:absolute;left:0;top:0;width:100%;height:auto;display:block}
@@ -2072,21 +2071,21 @@ header.top{display:flex;align-items:center;gap:6px;min-height:44px}
 .hud{position:absolute;left:10px;right:10px;top:10px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
 #pips,#treatchip{display:flex;align-items:center;border-radius:999px;background:rgba(255,255,255,.86);box-shadow:var(--lift)}
 #pips{gap:4px;padding:7px 9px}
-.pip{width:9px;height:9px;border-radius:50%;background:var(--pink-500);transition:transform 260ms var(--ease-back),opacity 260ms ease}
+.pip{width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 32% 30%,#fff 0 10%,var(--pink-500) 19%,var(--pink-600) 76%);transition:transform 260ms var(--ease-back),opacity 260ms ease}
 .pip.used{opacity:.2;transform:scale(0.7)}
 #treatchip{gap:4px;padding:4px 11px 4px 8px;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
 /* ---------- word ---------- */
 #meta{display:flex;align-items:center;gap:6px;margin:8px 2px 0;min-height:26px}
 .chip{font-size:12px;font-weight:800;border-radius:999px;padding:5px 11px;letter-spacing:.01em}
-#catpill{background:var(--pink-600);color:#fff}
-#diffpill{background:var(--card);color:var(--ink-soft);box-shadow:inset 0 0 0 1.5px var(--pink-200)}
+#catpill{background:#17695e;color:#fff}
+#diffpill{background:var(--card);color:var(--ink-soft);box-shadow:inset 0 0 0 1.5px var(--mint-300)}
 #streakpill{margin-left:auto;font-size:13px;font-weight:800;color:var(--pink-700);font-variant-numeric:tabular-nums}
 #word{--tile:38px;--gap:5px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px 14px;margin-top:10px;min-height:calc(var(--tile)*1.22)}
 .wgrp{display:flex;gap:var(--gap)}
 .tile{
   position:relative;width:var(--tile);height:calc(var(--tile)*1.22);border-radius:calc(var(--tile)*.28);
   display:grid;place-items:center;background:var(--card);font-size:calc(var(--tile)*.6);font-weight:800;color:var(--ink);
-  box-shadow:inset 0 -3px 0 var(--pink-200),0 3px 8px -4px rgba(140,42,81,.35);
+  box-shadow:inset 0 -3px 0 var(--mint-300),0 3px 8px -4px rgba(24,82,82,.35);
 }
 .tile::after{content:"";position:absolute;inset:0;border-radius:inherit;background:#daf2e0;box-shadow:inset 0 -3px 0 #8fcf9f;opacity:0;transition:opacity 280ms ease var(--d,0ms)}
 .tile.won::after{opacity:1}
@@ -2104,7 +2103,7 @@ header.top{display:flex;align-items:center;gap:6px;min-height:44px}
 #kbd .key{grid-column:span 2}
 #kbd .key:nth-child(11){grid-column:2 / span 2}
 #kbd .key:nth-child(20){grid-column:4 / span 2}
-.key{position:relative;height:clamp(40px,6.2dvh,52px);border:0;padding:0;border-radius:12px;background:var(--pink-300);cursor:pointer}
+.key{position:relative;height:clamp(40px,6.2dvh,52px);border:0;padding:0;border-radius:12px;background:var(--mint-300);cursor:pointer}
 .key span{
   position:absolute;inset:0 0 4px;display:grid;place-items:center;border-radius:12px;background:var(--card);
   font-size:19px;font-weight:800;color:var(--ink);transition:transform 110ms var(--ease-out);
@@ -2203,14 +2202,26 @@ input[type=range]{accent-color:var(--pink-500);width:130px;height:44px}
 @keyframes tremble{0%,100%{transform:translateX(0)}25%{transform:translateX(-0.8px)}75%{transform:translateX(0.8px)}}
 .drip{animation:drip 1.4s var(--ease-in-out) infinite}
 @keyframes drip{0%{transform:translateY(0);opacity:1}80%{transform:translateY(4px);opacity:0}100%{transform:translateY(0);opacity:0}}
-.cloud{animation:drift 60s linear infinite alternate}
-@keyframes drift{from{transform:translateX(-14px)}to{transform:translateX(18px)}}
+/* The team starts in view and wraps only once the last sparkle is off screen. */
+.flight{transform:translate(105px,79px);animation:fly 18s linear -7s infinite}
+@keyframes fly{from{transform:translate(-160px,87px)}to{transform:translate(448px,71px)}}
+.sleigh{animation:float 2.8s ease-in-out infinite alternate}
+@keyframes float{from{transform:translateY(-5px)}to{transform:translateY(5px)}}
+.prance{animation:prance 420ms ease-in-out infinite alternate}
+.prance.near{animation-direction:alternate-reverse}
+@keyframes prance{from{transform:scale(.75,1)}to{transform:scale(1.16,.7)}}
+#snow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.flakes{opacity:.8;animation:snowfall 6s linear infinite}
+.flakes.far{opacity:.6;animation-duration:9s}
+@keyframes snowfall{to{transform:translateY(130px)}}
+/* Leave room for the harness ring and the surprise props in the hay. */
+.pig[data-harness="on"] .santa,.pig[data-hay="on"] .santa{display:none}
 @media (hover:hover) and (pointer:fine){
   .key:hover:not(:disabled) span{transform:translateY(-1px)}
   .iconbtn:hover,.btn:hover{filter:brightness(1.03)}
 }
 @media (prefers-reduced-motion:reduce){
-  .blink,.tremble,.drip,.cloud,.pig[data-dangle="on"] .feet{animation:none}
+  .blink,.tremble,.drip,.flight,.sleigh,.prance,.flakes,.pig[data-dangle="on"] .feet{animation:none}
   .pig .prop,#hinttext{transform:none}
   .seg .pill,#heroArt .rump{transition:none}
   .card{transform:none;opacity:0;transition:opacity 220ms ease}
@@ -2221,7 +2232,7 @@ input[type=range]{accent-color:var(--pink-500);width:130px;height:44px}
 <div id="app">
   <header class="top">
     <div class="logo">
-      <svg viewBox="0 0 40 40" aria-hidden="true">
+      <svg viewBox="0 -10 40 50" aria-hidden="true">
         <path d="M4 13Q0 3 13 7" fill="#f7b2bd"/><path d="M36 13Q40 3 27 7" fill="#48444e"/>
         <ellipse cx="9" cy="12" rx="5.5" ry="4.5" fill="#f596a8"/><ellipse cx="31" cy="12" rx="5.5" ry="4.5" fill="#f596a8"/>
         <circle cx="20" cy="22" r="16" fill="#fffdf8" stroke="#e7d9cc"/>
@@ -2230,8 +2241,9 @@ input[type=range]{accent-color:var(--pink-500);width:130px;height:44px}
         <circle cx="13.5" cy="20" r="2.6" fill="#2a1520"/><circle cx="26.5" cy="20" r="2.6" fill="#2a1520"/>
         <circle cx="14" cy="19" r=".9" fill="#fff"/><circle cx="27" cy="19" r=".9" fill="#fff"/>
         <ellipse cx="20" cy="25" rx="2.3" ry="1.7" fill="#f08aa6"/><path d="M16 28q2 2 4 0q2 2 4 0" stroke="#7a2f48" fill="none" stroke-linecap="round"/>
+        <use href="#cap" transform="translate(19 7) rotate(-8) scale(.74)"/>
       </svg>
-      <div>Piggy Paradise<small>hangman</small></div>
+      <div>Piggy Paradise<small>Merry Wheekmas!</small></div>
     </div>
     <button class="iconbtn" id="albumBtn" aria-label="Stats and sticker album"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
     <button class="iconbtn" id="pig3d" aria-label="3D guinea pigs" aria-pressed="false" hidden>3D</button>
@@ -2248,37 +2260,169 @@ input[type=range]{accent-color:var(--pink-500);width:130px;height:44px}
   <div id="stagebox"><section id="stage" aria-label="Guinea pig scene">
     <div id="cam">
       <svg id="bg" viewBox="0 0 400 420" aria-hidden="true">
-        <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd2e3"/><stop offset=".5" stop-color="#ffe9f0"/><stop offset="1" stop-color="#e4f1fb"/></linearGradient></defs>
+        <defs>
+          <linearGradient id="sky" x2="0" y2="1">
+            <stop stop-color="#303976"/><stop offset=".17" stop-color="#676bbc"/>
+            <stop offset=".34" stop-color="#f0a8cc"/><stop offset=".48" stop-color="#ffe5cc"/>
+          </linearGradient>
+          <radialGradient id="moonlight"><stop stop-color="#fff8bb"/><stop offset="1" stop-color="#fff2af" stop-opacity="0"/></radialGradient>
+          <path id="glint" d="M0-6Q1-1 5 0Q1 1 0 6Q-1 1-5 0Q-1-1 0-6" fill="#fff2ac"/>
+          <g id="cap" stroke-linejoin="round">
+            <path d="M-15 0Q-12-22 5-21Q21-21 24-7Q17-14 14-9L16 0Z" fill="#ec2446" stroke="#a51f43" stroke-width="1.2"/>
+            <path d="M-11-6Q-6-20 6-18Q-3-16-6-7Z" fill="#ff6a64"/>
+            <path d="M14-9L16-3L7-5Q8-12 16-14Z" fill="#b71539"/>
+            <g fill="#fffdf4" stroke="#d6c9dd">
+              <path d="M-18-1Q-19-6-13-6Q-10-9-5-7Q0-9 4-7Q9-8 12-6Q20-6 18 1Q17 5 11 3Q0 1-12 3Q-18 5-18-1Z"/>
+              <circle cx="23" cy="-7" r="5.5"/>
+            </g>
+          </g>
+          <g id="parcel">
+            <rect x="-13" y="-19" width="26" height="19" rx="2" fill="currentColor"/>
+            <rect x="-15" y="-22" width="30" height="6" rx="1.5" fill="currentColor"/>
+            <path d="M-13-16H13" stroke="#862553" stroke-width="2" opacity=".33"/>
+            <path d="M0-22V0" stroke="#ffdf67" stroke-width="5"/>
+            <path d="M0-22C-16-22-6-35 0-22C16-22 6-35 0-22Z" fill="none" stroke="#ffdf67" stroke-width="2.5"/>
+          </g>
+          <g id="reindeer" stroke-linecap="round">
+            <path d="M-10-2Q-18-9-16-4T-10 1" fill="#fff8ce"/>
+            <g fill="none" stroke-width="4">
+              <path class="prance" d="M-7 2l-9 8M6 1l9 7" stroke="#854137"/>
+              <path class="prance near" d="M-7 2l-6 11M5 2l7 10" stroke="#c66b33"/>
+            </g>
+            <ellipse rx="12" ry="7" fill="#df8740"/>
+            <path d="M-7-3h.2m3-1h.2m3 2h.2" stroke="#ffedb1" stroke-width="2"/>
+            <path d="M6 1l5-9" stroke="#df8740" stroke-width="10"/>
+            <path d="M5-6L13-2" stroke="#bc1435" stroke-width="4"/>
+            <circle cx="12" cy="0" r="2.5" fill="#ffe064"/>
+            <path d="M9-15Q1-20 3-26M4-21L-1-23M13-16L12-26M12-21L16-24" fill="none" stroke="#713634" stroke-width="2.6"/>
+            <path d="M10-14Q-3-20 2-13Q4-10 10-10" fill="#da7939"/>
+            <ellipse cx="14" cy="-12" rx="8.4" ry="7.3" fill="#f3a557"/>
+            <ellipse cx="19" cy="-10" rx="6" ry="4.8" fill="#fff1cb"/>
+            <circle cx="14" cy="-13" r="1.85" fill="#301937"/><circle cx="13.5" cy="-13.6" r=".6" fill="white"/>
+            <circle cx="11" cy="-10" r="1.6" fill="#ff8276"/>
+            <circle cx="24" cy="-12" r="3.4" fill="currentColor"/><circle cx="23" cy="-13" r="1" fill="white"/>
+          </g>
+          <path id="pine" d="M0-60L-12-32L-7-34L-18-14L-11-16L-22 0H22L11-16L18-14L7-34L12-32Z"/>
+          <g id="grove">
+            <use href="#pine" transform="scale(.55)"/><use href="#pine" x="19"/><use href="#pine" transform="translate(35 0) scale(.7)"/>
+          </g>
+          <g id="cottage">
+            <rect x="-19" y="-25" width="38" height="25" rx="2" fill="#9f5363"/>
+            <path d="M12-27V-43" stroke="#803954" stroke-width="7"/>
+            <path d="M-24-23L0-42L24-23Z" fill="#753451"/>
+            <path d="M-24-26L0-44L24-26" stroke="white" fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M-12-16V-6M0-16V0M12-16V-6" stroke="#ffdf72" stroke-width="6"/>
+            <circle cy="-30" r="4" fill="#ffea96"/>
+          </g>
+        </defs>
         <rect width="400" height="420" fill="url(#sky)"/>
-        <circle cx="336" cy="44" r="36" fill="#fff4d6" opacity=".6"/><circle cx="336" cy="44" r="19" fill="#ffefb8"/>
-        <g class="cloud"><path d="M52 64a13 13 0 0 1 24-7a11 11 0 0 1 19 6a9 9 0 0 1-1 18H54a9 9 0 0 1-2-17z" fill="#fff"/></g>
-        <g class="cloud" style="animation-duration:80s"><path d="M196 34a10 10 0 0 1 18-5a9 9 0 0 1 15 5a7 7 0 0 1-1 14h-31a7 7 0 0 1-1-14z" fill="#fff" opacity=".85"/></g>
-        <g class="cloud" style="animation-duration:70s;animation-direction:alternate-reverse"><path d="M318 136a10 10 0 0 1 18-5a9 9 0 0 1 15 5a7 7 0 0 1-1 14h-31a7 7 0 0 1-1-14z" fill="#fff" opacity=".8"/></g>
-        <path d="M0 236C70 214 130 232 200 222S330 214 400 224V420H0z" fill="#e2efe2"/>
-        <path d="M0 290C90 268 170 292 260 278S360 270 400 280V420H0z" fill="#cbe6d0"/>
-        <g fill="#a9d6b4"><circle cx="320" cy="272" r="7"/><circle cx="332" cy="267" r="9"/><circle cx="346" cy="272" r="6"/><circle cx="374" cy="264" r="7"/></g>
-        <path d="M0 352C100 336 220 356 400 340V420H0z" fill="#b5ddbf"/>
+        <circle cx="308" cy="47" r="57" fill="url(#moonlight)" opacity=".65"/>
+        <circle cx="308" cy="47" r="23" fill="#fff5bb"/>
+        <path d="M295 45q3 4 6 0m14 0q3 4 6 0m-17 6q4 5 8 0" stroke="#a16055" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+        <g fill="#ffbaa0"><ellipse cx="296" cy="51" rx="4" ry="2"/><ellipse cx="320" cy="51" rx="4" ry="2"/></g>
+        <use href="#glint" x="30" y="54"/><use href="#glint" x="135" y="23"/><use href="#glint" x="243" y="41"/>
+        <use href="#glint" x="360" y="68"/><use href="#glint" x="272" y="98"/><use href="#glint" x="106" y="114"/>
+        <!-- The reins, runners and tiny sleigh pilot travel together behind either set of actors. -->
+        <g class="flight">
+          <g class="sleigh">
+            <use href="#glint" x="-37" y="3"/><use href="#glint" x="-23" y="-8"/><use href="#glint" x="-13" y="10"/>
+            <path d="M27-3Q55 13 83-7Q104 2 133-15" fill="none" stroke="#ffda5c" stroke-width="1.8"/>
+            <use href="#reindeer" x="74" y="-6" color="#482435"/>
+            <use href="#reindeer" x="125" y="-14" color="#ff1637"/>
+            <use href="#parcel" transform="translate(3 -2) rotate(-16) scale(.76)" color="#21bd95"/>
+            <use href="#parcel" transform="translate(11 -3) rotate(6) scale(.6)" color="#ff6c8a"/>
+            <g transform="translate(24 -15)">
+              <circle cx="-10" cy="-4" r="4" fill="#ffab9b"/><circle cx="10" cy="-4" r="4" fill="#ffab9b"/>
+              <ellipse rx="13" ry="11" fill="#fff9e6"/>
+              <ellipse cx="-5" cy="-2" rx="6" ry="7" fill="#79606b"/>
+              <circle cx="-4" r="1.7" fill="#321d27"/><circle cx="6" r="1.7" fill="#321d27"/>
+              <ellipse cx="1" cy="3" rx="2.5" ry="1.8" fill="#fa7891"/>
+              <use href="#cap" transform="translate(0 -8) scale(-.62 .62)"/>
+            </g>
+            <path d="M-5 15H34Q46 15 46 6M6 14L9 8M30 14L28 8" stroke="#ffdc65" stroke-width="3" stroke-linecap="round" fill="none"/>
+            <path d="M-10-14Q-1-16 8-6Q19 0 38-7Q39 9 28 10H6Q-5 8-10-14Z" fill="#e71942" stroke="#ffda61" stroke-width="2.4"/>
+            <path d="M14 2q3-4 5 0q2-4 5 0q0 3-5 5q-5-2-5-5" fill="#fff0a4"/>
+          </g>
+        </g>
+        <path d="M0 143Q79 108 174 149T400 114V420H0Z" fill="#bdbce6"/>
+        <g fill="#8389c6">
+          <use href="#grove" transform="translate(82 154) scale(.7)"/><use href="#grove" transform="translate(207 161) scale(.5)"/>
+          <use href="#grove" transform="translate(287 152) scale(.87)"/><use href="#grove" transform="translate(370 145) scale(.75)"/>
+        </g>
+        <path d="M0 137C98 115 185 187 312 141Q370 122 400 134V420H0Z" fill="#e2e5ff"/>
+        <use href="#cottage" transform="translate(308 151) scale(.58)"/><use href="#cottage" transform="translate(349 151) scale(.92)"/>
+        <path d="M0 176Q100 141 168 165T315 151Q360 140 400 161V420H0Z" fill="#fff6f5"/>
+        <g fill="#5783a0">
+          <use href="#grove" transform="translate(105 176) scale(.56)"/><use href="#grove" transform="translate(361 186) scale(1.14)"/>
+        </g>
+        <path d="M0 176Q55 162 197 185T400 175V420H0Z" fill="#c6ddf7"/>
+        <path d="M0 246Q100 182 245 216T400 210V420H0Z" fill="#e7f6ff"/>
+        <path d="M0 297Q80 262 240 281T400 267V420H0Z" fill="#b4d5f0"/>
+        <use href="#grove" x="327" y="336" fill="#729db6"/>
+        <path d="M0 348Q100 305 209 340T400 320V420H0Z" fill="#eefaff"/>
       </svg>
       <svg id="world" viewBox="0 0 400 700" aria-hidden="true">
         <defs>
-          <linearGradient id="rock" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0c4ae"/><stop offset="1" stop-color="#d99d8a"/></linearGradient>
+          <g id="cane" fill="none" stroke-linecap="round">
+            <path d="M0 0V-38A9 9 0 1 1 18-38" stroke="#ad2846" stroke-width="10"/>
+            <path d="M0 0V-38A9 9 0 1 1 18-38" stroke="#fffdf5" stroke-width="8"/>
+            <path d="M0 0V-38A9 9 0 1 1 18-38" stroke="#ef2545" stroke-width="8" stroke-dasharray="6 6" stroke-linecap="butt"/>
+            <path d="M-1-4V-37" stroke="white" stroke-width="1.5" opacity=".5"/>
+          </g>
+          <g id="fir">
+            <path d="M0 0V-30" stroke="#833c37" stroke-width="12"/>
+            <path id="bough" d="M0-76Q-19-40-42-23Q-44-15-28-18Q-18-8-8-14Q0-7 12-15Q27-10 30-18Q49-14 41-24Q14-48 0-76" fill="#116054"/>
+            <path d="M-39-25Q-26-19-14-24Q0-16 10-23Q28-18 39-26" fill="none" stroke="#ffe16d" stroke-width="2"/>
+            <use href="#bough" transform="translate(0 -26) scale(.82)" />
+            <path d="M-29-47Q-9-37 28-55" stroke="#ffdb60" stroke-width="2.4" fill="none"/>
+            <path d="M0-110Q-13-81-27-70Q-28-64-14-65Q0-58 12-66Q30-62 27-70Q13-83 0-110" fill="#168168"/>
+            <path d="M-15-82L0-110L16-82Q12-78 6-82Q0-76-4-82Q-11-78-15-82" fill="#fff"/>
+            <g fill="#fa3553" stroke="#ffb28b"><circle cx="-9" cy="-68" r="4"/><circle cx="14" cy="-51" r="5"/><circle cx="-17" cy="-36" r="5"/><circle cx="20" cy="-24" r="4"/></g>
+            <g fill="#fff7a1"><circle cx="9" cy="-74" r="3"/><circle cx="-12" cy="-52" r="3.5"/><circle cx="4" cy="-31" r="4"/><circle cx="-27" cy="-22" r="3"/></g>
+            <g fill="#6decee"><circle cx="-1" cy="-57" r="3"/><circle cx="24" cy="-41" r="3"/><circle cx="-7" cy="-22" r="3"/></g>
+            <circle cy="-108" r="24" fill="url(#moonlight)" opacity=".7"/>
+            <path d="M0-120L4-112L13-111L6-104L8-96L0-100L-8-96L-6-104L-13-111L-4-112Z" fill="#ffe455" stroke="#fff7af" stroke-width="2" stroke-linejoin="round"/>
+          </g>
+          <g id="lights">
+            <path d="M0 0Q30 24 60 0" fill="none" stroke="#164448" stroke-width="2.6"/>
+            <g stroke="#fff9bf"><circle cx="8" cy="8" r="3.6" fill="#ff3058"/><circle cx="22" cy="14" r="3.6" fill="#ffd23d"/>
+              <circle cx="38" cy="14" r="3.6" fill="#3de5ec"/><circle cx="52" cy="8" r="3.6" fill="#ff81af"/></g>
+          </g>
+          <g id="snowman">
+            <ellipse cy="-12" rx="18" ry="14" fill="#f7fcff" stroke="#accce5"/>
+            <path d="M-14-16L-28-28M-23-23L-30-22M14-16L26-31M21-24L29-25" fill="none" stroke="#8b514e" stroke-width="3" stroke-linecap="round"/>
+            <circle cy="-35" r="14" fill="white" stroke="#accce5"/>
+            <path d="M-11-24Q0-20 12-24M8-21L13-11" stroke="#df2445" stroke-width="6" fill="none" stroke-linecap="round"/>
+            <g fill="#332944"><circle cy="-14" r="2"/><circle cy="-7" r="2"/><circle cx="-8" cy="-36" r="1.8"/><circle cx="2" cy="-36" r="1.8"/></g>
+            <path d="M-4-34L-20-31L-4-29Z" fill="#ff852a"/>
+            <use href="#cap" transform="translate(2 -45) rotate(7) scale(.8)"/>
+          </g>
+          <linearGradient id="rock" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5986a0"/><stop offset="1" stop-color="#415476"/></linearGradient>
           <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d6a46c"/><stop offset="1" stop-color="#b47e4a"/></linearGradient>
           <linearGradient id="hayG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6d77a"/><stop offset="1" stop-color="#e2b54e"/></linearGradient>
           <clipPath id="pigClip"><ellipse cx="0" cy="-25" rx="29" ry="25"/></clipPath>
-          <!-- whoever is still inside the log shows only through its mouth -->
-          <clipPath id="logMouth"><ellipse cx="80" cy="190" rx="11" ry="22"/><rect x="80" width="320" height="700"/><rect y="560" width="400" height="140"/></clipPath>
+          <!-- The narrow opening above the rim lets the peeking pig’s hat show. -->
+          <clipPath id="logMouth"><ellipse cx="80" cy="190" rx="11" ry="22"/><rect x="68" y="139" width="12" height="29"/><rect x="80" width="320" height="700"/><rect y="560" width="400" height="140"/></clipPath>
         </defs>
         <!-- clifftop meadow, cliff face and the yard far below -->
         <path d="M0 214H300C309 228 296 262 302 300C308 342 292 384 298 432C304 482 290 524 298 572C302 602 296 626 300 650H0z" fill="url(#rock)"/>
-        <path d="M0 318C90 308 190 324 298 314M0 446C80 436 200 452 296 444M0 560C100 552 200 566 298 558" stroke="#cf8f7b" stroke-width="3" fill="none" stroke-linecap="round" opacity=".45"/>
-        <g fill="#e3a995" opacity=".7"><ellipse cx="60" cy="270" rx="16" ry="8"/><ellipse cx="200" cy="380" rx="22" ry="9"/><ellipse cx="110" cy="500" rx="18" ry="8"/><ellipse cx="240" cy="610" rx="16" ry="7"/></g>
-        <path d="M-4 207C70 201 150 211 222 206S292 206 305 211C311 215 306 223 296 223H-4z" fill="#8fd08f"/>
-        <path d="M-4 220C80 226 200 227 296 223" stroke="#5da271" stroke-width="3" fill="none" stroke-linecap="round"/>
-        <g fill="#ff9fc3"><circle cx="112" cy="206" r="3"/><circle cx="196" cy="205" r="2.6"/><circle cx="236" cy="207" r="2.4"/></g>
-        <g fill="#fff"><circle cx="126" cy="208" r="2.4"/><circle cx="208" cy="206" r="2.2"/></g>
-        <path d="M0 642C90 634 210 648 400 636V700H0z" fill="#93d495"/>
-        <g stroke="#b88355" stroke-linecap="round" fill="none"><path d="M28 616V644M76 614V644M124 616V644" stroke-width="5"/><path d="M24 624H130M24 636H130" stroke-width="4"/></g>
-        <g fill="#ff9fc3"><circle cx="160" cy="652" r="3"/><circle cx="214" cy="660" r="2.6"/></g>
+        <path d="M0 318C90 308 190 324 298 314M0 446C80 436 200 452 296 444M0 560C100 552 200 566 298 558" stroke="#729abb" stroke-width="3" fill="none" stroke-linecap="round" opacity=".45"/>
+        <g fill="#7197ad" opacity=".7"><ellipse cx="60" cy="270" rx="16" ry="8"/><ellipse cx="200" cy="380" rx="22" ry="9"/><ellipse cx="110" cy="500" rx="18" ry="8"/><ellipse cx="240" cy="610" rx="16" ry="7"/></g>
+        <path d="M-4 201Q12 184 49 187Q131 192 177 189T263 189Q305 192 307 213Q306 226 281 225H0Z" fill="#c1e1f4"/>
+        <path d="M-4 201Q12 184 49 187Q131 192 177 189T263 189Q305 192 307 213Q300 220 284 216Q267 224 254 217H0Z" fill="#fff"/>
+        <use href="#fir" transform="translate(48 190) scale(1.05)"/>
+        <use href="#cane" transform="translate(113 190) rotate(10) scale(.8)"/>
+        <use href="#snowman" transform="translate(262 191) scale(.86)"/>
+        <use href="#cane" transform="translate(237 208) rotate(-12) scale(-1 1)"/>
+        <use href="#parcel" x="258" y="209" color="#e92956"/>
+        <use href="#parcel" transform="translate(278 212) scale(.78)" color="#0cae93"/>
+        <g transform="translate(0 220)">
+          <use href="#lights"/><use href="#lights" x="60"/><use href="#lights" x="120"/><use href="#lights" x="180"/><use href="#lights" x="240"/>
+        </g>
+        <path d="M0 642C90 634 210 648 400 636V700H0z" fill="#edfaff"/>
+        <use href="#fir" x="62" y="643"/><use href="#cane" transform="translate(139 642) rotate(15)"/>
+        <use href="#snowman" x="199" y="645"/>
+        <use href="#parcel" x="41" y="647" color="#eb2853"/><use href="#parcel" x="72" y="652" color="#0cae93"/>
         <!-- hay pile: hidden until the first landing -->
         <g id="hayBack" style="opacity:0">
           <g transform="translate(335 700)"><g id="hayBackSq"><path d="M-72 2C-68-62-40-90 0-98S68-60 70 2z" fill="#e7bd57"/><path d="M-40-70l-8-10M-10-88l-2-12M22-84l8-10M48-60l10-6" stroke="#c99a3a" stroke-width="2.4" stroke-linecap="round"/></g></g>
@@ -2292,14 +2436,15 @@ input[type=range]{accent-color:var(--pink-500);width:130px;height:44px}
         <path d="M10 168H80A11 22 0 0 0 80 212H10A9 22 0 0 1 10 168z" fill="#b57f55"/>
         <path d="M16 179H66M22 191H60M16 202H66" stroke="#93613d" stroke-width="2" stroke-linecap="round" opacity=".6"/>
         <path d="M80 212A11 22 0 0 1 80 168" fill="none" stroke="#cf9f70" stroke-width="3"/>
-        <path d="M28 169c4-8 15-8 19 0z" fill="#7cc47f"/><circle cx="52" cy="166" r="3" fill="#ff9fc3"/>
+        <path d="M7 169Q7 161 20 163Q30 155 44 162Q53 154 63 162Q78 160 79 169Q68 168 64 173Q56 179 52 170Q20 166 7 169" fill="white"/>
+        <use href="#lights" transform="translate(9 172) scale(.93)"/>
         <!-- gallows, built piece by piece -->
         <g id="pDeckBack" style="opacity:0">
           <path d="M264 196V214M296 196V212M300 258L352 197" stroke="#9a6a3f" stroke-width="6" stroke-linecap="round"/>
           <g fill="url(#wood)" stroke="#8a5a35" stroke-width="1.5"><rect x="228" y="204" width="12" height="9" rx="2"/><rect x="238" y="196" width="12" height="17" rx="2"/><rect x="248" y="188" width="10" height="25" rx="2"/></g>
         </g>
         <g transform="translate(280 189)"><g id="pPost" style="opacity:0"><rect x="-6" y="-122" width="12" height="122" rx="3" fill="url(#wood)" stroke="#8a5a35" stroke-width="1.5"/><path d="M-1-110V-20" stroke="#a87444" stroke-width="1.5" opacity=".6"/></g></g>
-        <g transform="translate(270 66)"><g id="pBeam" style="opacity:0"><rect width="92" height="11" rx="3" fill="url(#wood)" stroke="#8a5a35" stroke-width="1.5"/><circle cx="10" cy="5.5" r="1.6" fill="#8a5a35"/><circle cx="62" cy="5.5" r="1.6" fill="#8a5a35"/></g></g>
+        <g transform="translate(270 66)"><g id="pBeam" style="opacity:0"><rect width="92" height="11" rx="3" fill="url(#wood)" stroke="#8a5a35" stroke-width="1.5"/><circle cx="10" cy="5.5" r="1.6" fill="#8a5a35"/><circle cx="62" cy="5.5" r="1.6" fill="#8a5a35"/><path d="M1 0Q20-7 46-3T91 0" fill="white" stroke="white" stroke-width="5" stroke-linecap="round"/></g></g>
         <g transform="translate(280 112)"><g id="pBrace" style="opacity:0"><rect y="-3.5" width="50" height="7" rx="3" transform="rotate(-44)" fill="url(#wood)" stroke="#8a5a35" stroke-width="1.5"/></g></g>
         <!-- rope and pig swing together about the beam -->
         <g transform="translate(332 77)"><g id="swing"><g transform="translate(-332 -77)">
@@ -2323,6 +2468,17 @@ input[type=range]{accent-color:var(--pink-500);width:130px;height:44px}
         <g transform="translate(374 102)"><g id="gulp" style="opacity:0"><path d="M-12 7l-7 9 12-6z" fill="#fff" stroke="#e14e87" stroke-width="1.5" stroke-linejoin="round"/><rect x="-21" y="-11" width="42" height="20" rx="10" fill="#fff" stroke="#e14e87" stroke-width="1.5"/><text y="3.6" text-anchor="middle" font-size="10.5" font-weight="800" fill="#8c2a51">gulp!</text></g></g>
       </svg>
     </div>
+    <svg id="snow" viewBox="0 0 400 260" aria-hidden="true" fill="white">
+      <defs>
+        <pattern id="flakes" width="136" height="130" patternUnits="userSpaceOnUse">
+          <circle cx="6" cy="44" r="1.6"/><circle cx="80" cy="22" r="1"/><circle cx="28" cy="16" r="1.2"/>
+          <circle cx="114" cy="57" r="1.3"/><circle cx="69" cy="81" r="1.6"/><circle cx="37" cy="118" r="1"/>
+          <circle cx="123" cy="98" r="2"/><circle cx="43" cy="66" r="2"/><circle cx="17" cy="92" r=".8"/>
+        </pattern>
+      </defs>
+      <rect class="flakes" y="-130" width="400" height="390" fill="url(#flakes)"/>
+      <g transform="translate(357 0) scale(-.67 .67)"><rect class="flakes far" y="-130" x="-70" width="604" height="520" fill="url(#flakes)"/></g>
+    </svg>
     <div class="hud">
       <div id="pips" role="img" aria-label="chances left"></div>
       <div id="treatchip" aria-label="Treats this game"><span aria-hidden="true">🥕</span><b id="treatN">0</b></div>
@@ -2422,7 +2578,7 @@ function pigMeshes(gl){
       }
       if(finish==3){
         float fade=smoothstep(-170.,160.,point.z);
-        base=mix(base,vec3(.43,.77,.54),fade);
+        base=mix(base,vec3(.98,.99,1.),fade);
       }
       if(finish==4){
         pixel=vec4(base,.33*max(0.,1.-dot(local.xz,local.xz)));
@@ -2572,6 +2728,18 @@ function pigDiorama(gl,backdrop){
       if(art.sweat) ball(0x7ed8fc,36,14+2*sin(t*5),20,3,6,3,-.25);
       if(art.hay) for(let i=-1;i<=1;i++) ball(0xf2b93e,11*i,35,8,1.6,9,1.5,-i*.67-.15);
       if(asleep) for(let i=0;i<3;i++) ball(0xfff8ef,42+i*6,18+i*10+sin(time*4+i)*2,30,2+i);
+      if(!art.hay&&!art.harness) group(0,32,0,()=>{
+        const side=buddy?-1:1;
+        ball(berry,0,8,0,23,17,22);
+        ball(berry,side*9,18,0,17,13,16,-side*.32);
+        ball(berry,side*22,18,0,15,9,10,-side*.6);
+        ball(white,side*33,10,1,8);
+        ball(white,0,0,0,28,6,25);
+        for(let i=0;i<16;i++){
+          const a=i*PI/8;
+          ball(white,22*sin(a),0,19*cos(a),6.8,6,6.8);
+        }
+      },buddy?-.14:.14);
       accessories(art.prop,wiggle,calm?1:min(1,(t-propTime)*2.2));
     },tilt,turn,-.25+sniff*.37+nap*.43+groom*.25+abs(look)*.24);
   }
@@ -2656,7 +2824,7 @@ function pigDiorama(gl,backdrop){
   }
 
 
-  const leaf=0x61b674, wood=0xb57548, honey=0xe9ab66, gold=0xffc341;
+  const berry=0xe51d42, frost=0xe0f4ff, leaf=0x61b674, wood=0xb57548, honey=0xe9ab66, gold=0xffc341;
   const flowers=[0xff80ae,0xfffaf0,0xffcb47,0xfffbe0,0xe8a1ec];
   function flower(x,y,z,col,r){
     for(let i=0;i<5;i++){
@@ -2678,26 +2846,48 @@ function pigDiorama(gl,backdrop){
     ball(0xfb645f,x,r*1.42,z,r,r*.69,r,-.12);
     for(let i=-1;i<=1;i++) ball(cream,x+r*.53*i,r*(1.7-.24*i*i),z+r*.76,r*.17);
   }
-  function tree(x,z,k,blossom){
-    shadow(x,0,z,65*k,44*k);
+  function tree(x,z,k){
+    shadow(x,0,z,53*k,38*k);
     group(x,0,z,()=>{
-      box(wood,0,42,0,9,46,9,-.07);
-      for(const s of sides) box(wood,s*12,53,0,5,22,6,-s*.75);
-      const greens=blossom?[0xf5789b,0xff93b5,0xffacc1]:[0x55b785,0x82d276,0xabe373];
-      for(let i=0;i<6;i++){
-        const a=2*PI*i/6;
-        ball(greens[i%3],sin(a)*28,94+cos(a)*26,-5,35,32,34);
-      }
-      ball(greens[1],-5,98,18,41,39,30);
-      for(let i=0;i<9;i++){
-        const a=i*2.4,r=14+i*4,u=sin(a)*r,v=98+cos(a)*r;
-        if(blossom) flower(u,v,47-i,0xffdeea,5);
-        else{
-          ball(0xff6d76,u,v,48-i,6.1,6.6,6);
-          ball(leaf,u+3,v+6,48-i,4,2,2,.65);
+      box(wood,0,24,0,8,26,8);
+      for(let i=0;i<4;i++){
+        const y=35+i*23, r=54-i*11;
+        ball(i%2?0x177562:0x0c6157,0,y,0,r,24,r*.8);
+        ball(frost,0,y+12,0,r*.87,14,r*.74);
+        for(let j=-2;j<=2;j++){
+          const a=j*.55+i*.17;
+          ball(lights[(j+2+i)%4],sin(a)*r,y-5*cos(a*2),cos(a)*r*.8,5);
         }
       }
+      group(0,131,0,()=>{
+        ball(gold,0,0,0,8,8,5);
+        for(let j=0;j<5;j++){
+          const a=j*2*PI/5;
+          for(let i=0;i<4;i++){
+            const r=6+3*i;
+            ball(gold,r*sin(a),r*cos(a),0,5-i,5-i,4-i*.5,-a);
+          }
+        }
+      },0,0,-.26);
     },0,0,0,k);
+  }
+  const lights=[berry,0xffda50,0x4ddfe9,0xff84bd];
+  function candyCane(x,z,side){
+    shadow(x,0,z,11,8);
+    group(x,0,z,()=>{
+      for(let i=0;i<11;i++) ball(i%2?berry:white,0,i*5,0,5,5.7,5);
+      for(let i=1;i<=8;i++){
+        const a=i*PI/8;
+        ball(i%2?berry:white,side*13*(1-cos(a)),50+13*sin(a),0,5,5.7,5,-side*a);
+      }
+    },-side*.16);
+  }
+  function parcel(x,z,col){
+    shadow(x,0,z,24,19);
+    box(col,x,13,z,15,13,13);
+    box(col,x,24,z,16,4,14);
+    box(gold,x,14,z,3,14,14.5);
+    for(const side of sides) ball(gold,x+side*5,31,z,7,3,4,side*.5);
   }
   function hutch(x,z,k){
     group(x,0,z,()=>{
@@ -2707,7 +2897,7 @@ function pigDiorama(gl,backdrop){
       box(cream,0,57,0,32,32,28,PI/4);
       for(const s of sides){
         box(0xd15376,s*29,74,0,42,6,39,-s*.62);
-        for(let i=-3;i<=3;i++) box(i%2?0xf97c95:0xff8f9f,s*30,78,i*11,42,5,5.7,-s*.62);
+        for(let i=-3;i<=3;i++) box(i%2?frost:white,s*30,78,i*11,42,5,5.7,-s*.62);
         box(cream,s*30,74,40,42,4,3,-s*.62);
         box(cream,s*45,27,34,4,28,4);
       }
@@ -2717,62 +2907,11 @@ function pigDiorama(gl,backdrop){
         ball(col,-18,27,34+i*2,r,r,2);
       }
       box(cream,20,28,34,14,14,2);
-      for(const s of sides) for(const u of sides) box(0x83c8d2,20+s*5.5,28+u*5.5,37,4.6,4.6,1);
+      for(const s of sides) for(const u of sides) box(0xffc747,20+s*5.5,28+u*5.5,37,4.6,4.6,1);
       box(wood,20,13,37,17,2,4);
       heart(pink,0,65,32,11);
       for(let i=-1;i<=1;i++) flower(20+i*9,16,41,flowers[i+1],5);
     },0,-.29,0,k);
-  }
-  function cloud(x,y,r){
-    group(x,212-y-.27*710,-710,()=>{
-      ball(cream,0,0,0,38,10,13);
-      ball(cream,-9,7,0,15,15,15);
-      ball(cream,9,4,0,13,12,12);
-    },0,0,0,r);
-  }
-  function sky(pan){
-    group(-16*pan,87*pan,0,()=>{
-      cloud(42,52,1.13);
-      cloud(383,57,.86);
-      group(234,212-41-.27*780,-780,()=>{
-        for(let i=0;i<12;i++){
-          const a=i*PI/6;
-          ball(0xffcf54,sin(a)*29,cos(a)*29,0,2,4.5,2,-a);
-        }
-        ball(0xffdd59,0,0,0,22);
-        for(const s of sides){
-          ball(0x8b4734,s*7,0,21,1.8,2.9,1.6);
-          ball(0xff9a72,s*12,-4,18,3.4,2,2);
-        }
-        smile(0x9a512f,0,-5,22,4,2,1.15);
-      },0,0,-.26);
-    });
-    group(-32*pan,119*pan,0,()=>{
-      for(let i=0;i<5;i++){
-        const z=-610+i*48;
-        ball([0xc7d9b6,0xb5dcae,0xa9daa1,0x96d2ad,0x89cd9b][i],
-          [51,285,183,399,-13][i],212-156+.27*z,z,151,[65,75,53,68,51][i],86);
-      }
-      ball(0xabdbab,403,-184,-388,320,141,62);
-      ball(0x95d4aa,258,-262,-359,325,153,55);
-      ball(0x80c6a1,525,-326,-333,300,160,45);
-      for(const [x,y,r] of [[303,-103,11],[320,-106,8],[380,-84,17],[405,-81,11],[437,-80,9]]){
-        box(0x96af80,x,y,-312,1.6,r,1.6);
-        ball(0x71b992,x,y+r,-312,r,r*1.35,r);
-        ball(0x91cc99,x-3,y+r*1.5,-308,r*.77);
-      }
-    });
-  }
-  function butterfly(x,y,z,col,phase){
-    const a=t*1.8+phase;
-    group(x+sin(a)*19,y+sin(a*1.7)*10,z+cos(a)*11,()=>{
-      for(const s of sides) group(0,0,0,()=>{
-        ball(col,s*6,4,0,5,7,2,-s*.69);
-        ball(col,s*4,-3,0,3.7,4,2,s*.55);
-        ball(cream,s*7,5,2,1.8);
-      },0,s*(.55+.65*sin(t*16+phase)));
-      ball(ink,0,0,0,1.5,5,1.5);
-    },.38*cos(a),.4*sin(a));
   }
   function fence(start,n){
     for(let i=0;i<2;i++) box(0xf2c58a,start+12*(n-1),9+i*12,-193,12*n,3,3);
@@ -2780,41 +2919,28 @@ function pigDiorama(gl,backdrop){
       const x=start+i*24;
       box(cream,x,14,-187,5.8,15,4);
       ball(cream,x,28,-187,5.8,6.2,4);
-      ball(i%2?0x77c882:0x97d975,x,4,-167,20,10+7*(i%3),23);
+      ball(i%2?frost:white,x,4,-167,20,10+7*(i%3),23);
     }
   }
   function meadow(){
-    box(0xb4dc8c,83,-9,-122,201,9,167,0,0,0,3);
+    box(frost,83,-9,-122,201,9,167,0,0,0,3);
     fence(1,12);
-    hutch(161,-214,.78);
-    tree(32,-206,.96,false);
-    for(let i=0;i<30;i++){
-      const x=(i*97)%270,z=(i*71)%218-145;
-      ball(i%2?0x91d374:0xc7e982,x,.4,z,3+i%5,.6,3);
-    }
-    for(let i=0;i<13;i++) plant((i*71)%270,-90+22*sin(i*12.9),3.2+i%3,i);
-    for(const [i,x] of [6,25,118,215,263].entries()) plant(x,34+4*cos(i*11),4+i%3,i+3);
-    mushroom(38,34,8); mushroom(50,38,6);
-    shadow(242,0,-65,35,24);
-    ball(0xb47553,242,1,-65,31,3,16);
-    for(let i=-1;i<=1;i++){
-      const x=242+17*i,z=-65-7*(i%2);
-      ball(0xf98b34,x,3,z,7,8,7);
-      for(const s of [-1,0,1]) ball(leaf,x+s*4,14,z,2,7,3,-s*.6);
-    }
+    hutch(150,-171,.49);
+    tree(43,-168,.76);
+    candyCane(88,-116,1);
+    candyCane(262,-104,-1);
+    parcel(244,-66,berry);
+    parcel(270,-54,0x159b88);
     log();
   }
   function yard(){
-    box(0xb4dc8c,304,-17,-42,260,17,246,0,0,0,3);
+    box(frost,304,-17,-42,260,17,246,0,0,0,3);
     fence(256,11);
-    tree(474,-161,.94,true);
-    for(let i=0;i<32;i++){
-      const x=110+(i*97)%400,z=(i*71)%270-92;
-      ball(i%2?0x91d374:0xc7e982,x,.4,z,3+i%5,.6,3);
-    }
-    for(let i=0;i<11;i++) plant(254+i*22,-92+19*sin(i*12.9),4+i%3,i);
-    for(const [i,x] of [105,139,172,226,433,461,487].entries()) plant(x,135+28*cos(i*11),6+i%3,i);
-    mushroom(192,94,14); mushroom(211,111,9);
+    tree(448,-161,.78);
+    candyCane(192,24,1);
+    candyCane(466,28,-1);
+    parcel(176,65,berry);
+    parcel(147,72,0x159b88);
   }
   function log(){
     shadow(36,0,-19,61,57);
@@ -2827,9 +2953,8 @@ function pigDiorama(gl,backdrop){
       ball(0xfac27e,0,0,44,47,42,12);
       ball(0xd48d52,0,0,49,43,38,10);
       ball(0x693b35,0,0,53,39,35,9);
-      for(let i=-2;i<=2;i++) ball(leaf,i*11,42-i*i*1.2,19,14,6,26);
-      flower(2,50,32,0xff90af,8);
-      flower(-12,48,33,cream,5);
+      for(let i=-2;i<=2;i++) ball(white,i*11,42-i*i*1.2,10,14,7,37);
+      for(let i=0;i<5;i++) ball(lights[i%4],i*10-23,43,43,4);
     },0,.63);
   }
 
@@ -2867,6 +2992,7 @@ function pigDiorama(gl,backdrop){
     if(beam>0) group(265-30*(1-beam),137,-7,()=>{
       box(wood,51,0,0,53,7,14);
       box(honey,51,2,14,53,5,1);
+      box(white,51,8,0,54,2.6,15);
       for(const x of [11,67]) ball(0x87483b,x,0,15,2.6);
     },0,0,0,1,beam,1);
     if(brace>0) group(276,99,-11,()=>{
@@ -2897,22 +3023,24 @@ function pigDiorama(gl,backdrop){
     }
   }
   function cliff(){
-    box(0xd69783,42,-224,-116,189,220,144);
+    box(0x456283,42,-224,-116,189,220,144);
     for(let i=0;i<7;i++){
       const y=-39-62*i, edge=278-i*8;
-      box(i%2?0xeab099:0xf1bb9f,edge-201,y,-124,201,32,161);
+      box(i%2?0x5986a0:0x668eab,edge-201,y,-124,201,32,161);
       for(let j=0;j<5;j++){
         const x=(i*37+j*61)%edge;
-        ball(i%2?0xd99d88:0xe4a38b,x,y+16*sin(x),37,7+j*2,4+j,3,.15*cos(x));
+        ball(i%2?0x799eb4:0x7398ae,x,y+16*sin(x),37,7+j*2,4+j,3,.15*cos(x));
       }
     }
-    for(let i=0;i<19;i++) ball(i%2?0x7dcb78:0x8fd37c,i*15,-9,41,14,10+4*sin(i),8);
-    vines(37,-16,48,5);
-    vines(149,-16,48,9);
-    vines(254,-16,48,6);
+    for(let i=0;i<19;i++) ball(i%2?frost:white,i*15,-9,41,14,10+4*sin(i),8);
+    for(let i=0;i<32;i++){
+      const y=-7-8*abs(sin(i*PI/8));
+      ball(0x10554b,i*9,y,51,6,2,2,-.29*cos(i*PI/8)*Math.sign(sin(i*PI/8)));
+      if(i%2) ball(lights[(i-1)/2%4],i*9,y-4,52,4);
+    }
     for(const [x,y] of [[216,-156],[119,-281],[201,-366]]){
-      ball(0xd89677,x,y-9,41,38,16,21);
-      ball(0x84cc76,x,y,41,40,9,24);
+      ball(0x668eab,x,y-9,41,38,16,21);
+      ball(frost,x,y,41,40,9,24);
       group(x,y+6,44,()=>{ mushroom(-11,0,10); plant(10,6,7,1); });
       vines(x-5,y-3,63,5);
     }
@@ -2949,10 +3077,10 @@ function pigDiorama(gl,backdrop){
     const above=camera.y<270, below=camera.y>180;
     const stable=pan===0||pan===1;
     const key=[gl.canvas.width,gl.canvas.height,pan].join();
+    // Both canvases sit over the SVG sky so the sleigh passes behind the scenery.
     // Keep depth-tested scenery on its own layer while the camera is at rest.
     // During a pan it rejoins the actors so the cliff and hay occlude correctly.
     if(!stable||cached!==key){
-      sky(pan);
       world(()=>{
         cliff();
         if(above) meadow();
@@ -2969,20 +3097,9 @@ function pigDiorama(gl,backdrop){
         cached="";
       }
     }
-    group(-16*pan,87*pan,0,()=>{
-      cloud(142+sin(t*.15)*16,43,.73);
-      cloud(294+sin(t*.12)*10,50,.48);
-    });
     world(()=>{
-      if(above){
-        platform(frame);
-        butterfly(136,100,-58,0xf567a4,0);
-        butterfly(228,75,-82,0xff9d42,3.5);
-      }
-      if(below) group(335,-440,0,()=>{
-        landing(frame);
-        butterfly(87,89,-82,0xff9d42,3.5);
-      });
+      if(above) platform(frame);
+      if(below) group(335,-440,0,()=>landing(frame));
       actors(frame);
     });
     render(pan===1);
@@ -2995,7 +3112,7 @@ function pigDiorama(gl,backdrop){
    soft landing in the hay. The engine owns words, rules, storage and
    the keyboard; this file runs the scene, the sounds and the copy.
    ===================================================================== */
-Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", theme: "#fde3ee", fit: "newBtn"}, (ctx, root) => {
+Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", theme: "#f1fcf9", fit: "newBtn"}, (ctx, root) => {
   const {setTimeout, clearTimeout} = ctx.timers;
   const STORE_HAY = "hangman-b:hayseen";
   let game = null, started = false;
@@ -3087,7 +3204,13 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
     press(){ tone(520,0.08,0,"triangle",0.03); },
     right(){ tone(660,0.12,0,"sine",0.05); tone(880,0.14,0.09,"sine",0.05); }, /* wheek-ish rise */
     wrong(){ tone(220,0.18,0,"sawtooth",0.02); },
-    win(){ [523,659,784,1047].forEach((f,i)=>tone(f,0.22,i*0.11,"triangle",0.05)); },
+    win(){
+      /* The first line of We Wish You a Merry Christmas, with a high bell overtone. */
+      for(const [beat,f] of [[0,523],[2,698],[4,698],[5,784],[6,698],[7,659],[8,587]]){
+        tone(f,.38,beat*.14,"sine",.055);
+        tone(f*3,.14,beat*.14,"sine",.012);
+      }
+    },
     crunch(){ tone(1500,0.03,0,"square",0.012); tone(1150,0.03,0.05,"square",0.012); },
     knock(){ tone(190,0.09,0,"triangle",0.07); tone(95,0.12,0.01,"sine",0.06); },
     zip(){ sweep(520,240,0.35,0,"triangle",0.025); },
@@ -3179,6 +3302,7 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
     <g class="m-scared"><circle cx="-10" cy="-30" r="5.6" fill="#fff" stroke="#2a1520" stroke-width="1.2"/><circle cx="10" cy="-30" r="5.6" fill="#fff" stroke="#2a1520" stroke-width="1.2"/><g class="pupils"><circle cx="-10" cy="-29.5" r="2.2" fill="#2a1520"/><circle cx="10" cy="-29.5" r="2.2" fill="#2a1520"/></g><path d="M-16-40L-6-44M16-40L6-44" stroke="#2a1520" stroke-width="1.9" stroke-linecap="round"/><ellipse cx="0" cy="-15.5" rx="2.6" ry="3.2" fill="#7a2f48"/></g>
     <g class="m-joy"><path d="M-14-29q4-6 8 0M6-29q4-6 8 0" stroke="#2a1520" stroke-width="2.3" fill="none" stroke-linecap="round"/><path d="M-6-18.5q6 8 12 0z" fill="#7a2f48"/><path d="M-3.2-15q3.2 2.6 6.4 0" fill="#f58fab"/></g>
     <g class="sw"><path class="drip" d="M25-47q3.4 5.4 0 7.6q-3.4-2.2 0-7.6z" fill="#b6e2f7" stroke="#78bde0" stroke-width=".8"/></g>
+    <use class="santa" href="#cap" transform="translate(0 -47) rotate(${buddy?8:-8}) scale(${buddy?-1:1} 1)"/>
     <g class="hb"><path d="M-9-49l-6-7M1-50l2-9M9-48l7-5" stroke="#d6a640" stroke-width="2" stroke-linecap="round"/></g>
     <g class="prop p-hat"><ellipse cx="0" cy="-47" rx="24" ry="5.5" fill="#efcd70" stroke="#c99a3a" stroke-width="1.2"/><path d="M-12-48C-12-62 12-62 12-48z" fill="#f4d985" stroke="#c99a3a" stroke-width="1.2"/><rect x="-12" y="-52" width="24" height="3.4" fill="#e14e87"/></g>
     <g class="prop p-shades"><path d="M-10-23C-21-30-19-40-10-35.5C-1-40 1-30-10-23zM10-23C-1-30 1-40 10-35.5C19-40 21-30 10-23z" fill="#3a1d2b" stroke="#e14e87" stroke-width="2.2" stroke-linejoin="round"/><path d="M-2.5-33h5" stroke="#e14e87" stroke-width="2.2"/><path d="M-15-33q2-2 4-1M5-33q2-2 4-1" stroke="#fff" stroke-width="1.3" opacity=".6" fill="none" stroke-linecap="round"/></g>
@@ -3211,7 +3335,7 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
     for(const [id,kind] of [["heroArt",c.hero],["buddyArt",c.buddy]]){
       const el=$(id); if(el.dataset.kind!==kind){ el.innerHTML=pigArt(kind,id!=="heroArt"); el.dataset.kind=kind; }
     }
-    $("stage").setAttribute("aria-label","Guinea pig scene: "+NAMES[c.hero]+" in the middle, "+NAMES[c.buddy]+" peeking from her log");
+    $("stage").setAttribute("aria-label","Christmas sleigh above "+NAMES[c.hero]+" in the middle, "+NAMES[c.buddy]+" peeking from her log");
   }
 
   function freeze(el){
@@ -3667,7 +3791,7 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
   function confetti(){
     if(reduced()) return;
     const r=$("stage").getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height*.35;
-    const cols=["#e14e87","#f9a8c9","#e8a93d","#5da271","#ffffff","#b93a6c"];
+    const cols=["#eb2348","#ff8295","#ffcf43","#139875","#ffffff","#1a675c"];
     for(let i=0;i<28;i++){
       const d=document.createElement("div"); d.className="confetti"; d.style.background=cols[i%cols.length];
       $("fx").appendChild(d);
@@ -3787,7 +3911,7 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
     const w=game.entry.answer;
     if(out.won){
       Snd.win();
-      toast("🎉 "+w+" — the piggies popcorn with joy!");
+      toast("🎄 "+w+" — we wheek you a Merry Christmas!");
       say("Solved: "+w+".");
       celebrateTiles(); confetti(); sceneWin();
     } else {
@@ -4007,6 +4131,8 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
       ev("log mouth is open: hollow shows across the whole opening",()=>[74,80,86].map(x=>atLog(BUDDY.hide,x,190)===$("logHollow")),[true,true,true]);
       ev("peeking onlooker shows through the mouth, not cut off at its middle",()=>$("buddy").contains(atLog(BUDDY.peek,76,192)),true);
       ev("ducked onlooker is out of sight in the mouth",()=>{ for(let x=69;x<=91;x++) for(let y=168;y<=212;y+=2) { const h=atLog(BUDDY.hide,x,y); if(!h||$("buddy").contains(h)) return x+","+y; } return "hidden"; },"hidden");
+      ev("the onlooker’s hat clears the log when peeking and hides with her",()=>
+        [BUDDY.peek,BUDDY.hide].map(x=>$("buddy").contains(atLog(x,78,161))),[true,false]);
       ev("log rim not drawn over the peeking onlooker",()=>$("buddy").contains(atLog(BUDDY.peek,91,190)),true);
       if(theatre) $("cam").classList.add("diorama");
       ev("hay hidden when the scene is set up",()=>[$("hayBack").style.opacity,$("hayFront").style.opacity],["0","0"]);
