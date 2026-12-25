@@ -2,13 +2,19 @@
 
 /* Piggy Paradise uses a shallow orthographic view. One unit across the meadow
    is one unit of the skin's 400 × 260 viewBox. Y is up, Z towards the player. */
+const PIG_LOG={x:24,y:34,z:-35,yaw:.63,mouth:53,rx:39,ry:35};
+// Shared SVG translations for the onlooker, from fully hidden to cheering.
+const BUDDY={hide:44,inside:50,worry:80,peek:86,out:112};
+
 function pigMeshes(gl){
+  const log=PIG_LOG, sin=Math.sin(log.yaw), cos=Math.cos(log.yaw);
   const {program,sphere,block,add,group,render,dispose}=sceneMeshes(gl,`
     vec4 project(vec3 point){
       return vec4(point.x/200.-1.,(point.y-.27*point.z-82.)/130.,
                   -(point.z+.27*point.y)/1250.,1.);
     }`,`
     uniform bool clipFloor;
+    uniform vec3 logMouth;
     vec3 roan(vec2 p){
       vec2 tuft=vec2(9.*p.x-4.*p.y,5.*p.y+2.*p.x);
       tuft.x+=.42*sin(floor(tuft.y)*13.);
@@ -22,6 +28,19 @@ function pigMeshes(gl){
       vec3 N=normalize(n);
       vec3 base=colour.rgb;
       int finish=int(colour.a);
+      float shadeInside=0.;
+      if(finish>=8){
+        finish-=8;
+        // The cached log has no depth buffer. Project points behind its rim
+        // along the view ray (0, .27, 1) onto the tilted opening.
+        vec3 p=point-logMouth;
+        float depth=-dot(p.xz,vec2(${sin},${cos}));
+        if(depth>0.){
+          vec2 rim=vec2(p.x/${cos},p.y+.27*depth/${cos});
+          if(finish==4 || length(rim/vec2(${log.rx}.,${log.ry}.))>1.) discard;
+          shadeInside=smoothstep(0.,72.,depth);
+        }
+      }
       vec3 ginger=vec3(.84,.51,.23);
       if(finish==1 || finish==2){
         // In head coordinates -X is the pig's right, even when she turns.
@@ -57,16 +76,24 @@ function pigMeshes(gl){
       vec3 shade=mix(vec3(.79,.71,.77),vec3(1.035,1.015,.99),light);
       vec3 lit=base*shade+vec3(.055,.018,.035)*(1.-light);
       lit+=vec3(1.,.82,.62)*(rim*.14+smoothstep(.91,1.,sun)*.045);
-      pixel=vec4(lit,1.);
+      pixel=vec4(mix(lit,vec3(.40,.22,.22),shadeInside),1.);
     }`);
   const large=sphere(24,16,128), medium=sphere(12,8,256), small=sphere(8,5,900), cube=block(160), shade=sphere(16,6,100,true);
+  const logMouth=gl.getUniformLocation(program,"logMouth");
+  let logFlag=0; // Bit 3 tags the onlooker and her shadow, leaving the material in bits 0–2.
+  function atLog(camera,draw){
+    gl.uniform3f(logMouth,log.x+camera.x+sin*log.mouth,log.y+camera.y,log.z+cos*log.mouth);
+    logFlag=8;
+    draw();
+    logFlag=0;
+  }
   function ball(col,x,y,z,w,h=w,d=w,roll=0,yaw=0,pitch=0,finish=0){
     const size=Math.max(w,h,d);
     const batch=finish===4?shade:size>=32?large:size>=9?medium:small;
-    add(batch,col,x,y,z,w,h,d,roll,yaw,pitch,finish);
+    add(batch,col,x,y,z,w,h,d,roll,yaw,pitch,finish+logFlag);
   }
   function box(col,x,y,z,w,h,d,roll=0,yaw=0,pitch=0,finish=0){
-    add(cube,col,x,y,z,w,h,d,roll,yaw,pitch,finish);
+    add(cube,col,x,y,z,w,h,d,roll,yaw,pitch,finish+logFlag);
   }
   function shadow(x,y,z,w,d){
     ball(0x4e3041,x,y+.25,z,w,.2,d,0,0,0,4);
@@ -77,7 +104,7 @@ function pigMeshes(gl){
     gl.uniform1i(clipFloor,landed);
     render();
   }
-  return {ball,box,shadow,group,render:draw,dispose};
+  return {ball,box,shadow,group,atLog,render:draw,dispose};
 }
 
 function pigIdle(seconds,buddy,calm){
@@ -103,12 +130,17 @@ function pigPlacement(pos,hoist,sway,pan){
 function pigBuddyPlacement({e,f}){
   // The yard camera centres the hay farther left than the SVG does.
   if(f) return {x:261+(e-288)*.65,y:-f,z:6,scale:.85};
-  const scale=.76*Math.min(1,Math.max(0,(e-47)/31));
-  return {x:80+(e-86)*.85,y:0,z:8+(e-86)*.8,scale};
+  if(e<=BUDDY.inside) return null;
+  // Beyond the worried pose she ducks under the rim and backs down the hollow.
+  const step=e-BUDDY.peek, retreat=Math.max(0,BUDDY.worry-e);
+  return {
+    x:80+.85*step-1.65*retreat, y:-Math.max(0,retreat-6), z:8+.8*step-2.2*retreat,
+    scale:.76, duck:Math.min(1,retreat/9)
+  };
 }
 
 function pigDiorama(gl,backdrop){
-  const {ball,box,shadow,group,render,dispose}=pigMeshes(gl);
+  const {ball,box,shadow,group,atLog,render,dispose}=pigMeshes(gl);
   const {sin,cos,PI,abs,max,min}=Math;
   const ink=0x301c2b, pink=0xf46599, cream=0xfff9e9, coral=0xff8ca8, white=0xffffff;
   const sides=[-1,1];
@@ -119,7 +151,7 @@ function pigDiorama(gl,backdrop){
   function smile(col,x,y,z,width,curve,r){
     for(const s of sides) ball(col,x+s*width*.46,y+curve*.5,z,width*.61,r,r,s*Math.atan2(curve,width));
   }
-  function pig(kind,art,buddy,idle,look,calm,side=-1){
+  function pig(kind,art,buddy,idle,look,calm,side=-1,duck=0){
     const pepper=kind==="pepper", coat=0xfffdf6;
     const joy=art.mood==="joy", worry=art.mood==="worried", gulp=art.mood==="scared";
     const anxious=gulp||worry, {sniff,stretch,groom,nap}=idle;
@@ -146,7 +178,7 @@ function pigDiorama(gl,backdrop){
     }
     const tilt=calm?0:.05*sin(time*2.1)+.23*stretch+.09*sniff*sin(time*6)+nap*.18;
     const turn=calm?0:.13*sin(time*1.6)+sniff*.34+look*.33;
-    group(0,44+breathe-6*nap-5*sniff+4*stretch,12+sniff*6,()=>{
+    group(0,44+breathe-5*duck-6*nap-5*sniff+4*stretch,12+sniff*6,()=>{
       for(const s of sides){
         const ear=pepper?0xffb7c2:s<0?0x56332d:0xad622e;
         group(s*30,22,-1,()=>{
@@ -208,7 +240,7 @@ function pigDiorama(gl,backdrop){
         }
       },buddy?-.14:.14);
       accessories(art.prop,wiggle,calm?1:min(1,(t-propTime)*2.2));
-    },tilt,turn,-.25+sniff*.37+nap*.43+groom*.25+abs(look)*.24);
+    },tilt,turn,-.25+.26*duck+sniff*.37+nap*.43+groom*.25+abs(look)*.24);
   }
 
   function carrot(){
@@ -410,8 +442,9 @@ function pigDiorama(gl,backdrop){
     parcel(147,72,0x159b88);
   }
   function log(){
+    const {x,y,z,yaw,mouth,rx,ry}=PIG_LOG;
     shadow(36,0,-19,61,57);
-    group(24,34,-35,()=>{
+    group(x,y,z,()=>{
       box(0x975941,0,0,0,43,35,44);
       for(let i=-4;i<=4;i++){
         const a=i*.46;
@@ -419,10 +452,10 @@ function pigDiorama(gl,backdrop){
       }
       ball(0xfac27e,0,0,44,47,42,12);
       ball(0xd48d52,0,0,49,43,38,10);
-      ball(0x693b35,0,0,53,39,35,9);
+      ball(0x693b35,0,0,mouth,rx,ry,9);
       for(let i=-2;i<=2;i++) ball(white,i*11,42-i*i*1.2,10,14,7,37);
       for(let i=0;i<5;i++) ball(lights[i%4],i*10-23,43,43,4);
-    },0,.63);
+    },0,yaw);
   }
 
   function platform(frame){
@@ -513,7 +546,7 @@ function pigDiorama(gl,backdrop){
     }
   }
 
-  function actors(frame){
+  function actors(frame,camera){
     const {pos,hop,squash,hoist,hero,buddy,calm,age,pan}=frame;
     const {walking,scale,x,y}=pigPlacement(pos,hoist.f,frame.sway,pan);
     const lifting=hero.dangle||hero.harness;
@@ -526,12 +559,15 @@ function pigDiorama(gl,backdrop){
     },-Math.atan2(hop.b,hop.a),lifting?0:-.13+.36*sin(walking*PI),0,
       scale*squash.a,scale*squash.d*frame.opacity,scale);
     const b=pigBuddyPlacement(frame.buddyPos);
-    if(b.scale>.02&&frame.buddyOpacity>.01&&b.y+440*pan<270){
+    if(!b||frame.buddyOpacity<=.01||b.y+camera.y>=270) return;
+    function friend(){
       shadow(b.x,frame.buddyPos.f?-440:0,b.z,39,32);
       group(b.x,b.y-frame.buddyHop.f,b.z,()=>{
-        pig(buddy.kind,buddy,true,pigIdle(age,true,calm||!rest),look,calm);
+        pig(buddy.kind,buddy,true,pigIdle(age,true,calm||!rest),look,calm,-1,b.duck);
       },-Math.atan2(frame.buddyHop.b,frame.buddyHop.a),.33,0,b.scale*frame.buddySq.a,b.scale*frame.buddySq.d*frame.buddyOpacity,b.scale);
     }
+    if(frame.buddyPos.f) friend();
+    else atLog(camera,friend);
   }
   let cached="";
   function draw(frame){
@@ -567,7 +603,7 @@ function pigDiorama(gl,backdrop){
     world(()=>{
       if(above) platform(frame);
       if(below) group(335,-440,0,()=>landing(frame));
-      actors(frame);
+      actors(frame,camera);
     });
     render(pan===1);
   }
