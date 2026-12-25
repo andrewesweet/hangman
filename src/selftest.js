@@ -30,10 +30,25 @@ Hangman.selftest.pure = function(t){
   t("count brackets", () => P.letterCount("BLUE (DA BA DEE)"), 11);
   t("count question mark", () => P.letterCount("WHERE IS THE LOVE?"), 14);
 
-  t("Piggy Paradise: sniff, stretch, groom and doze in turn", () =>
+  t("Piggy Paradise: sniff, stretch, snack and doze in turn", () =>
     [3.5, 7, 11.5, 19.5].map(s => Object.values(pigIdle(s, false, false))),
     [[1,0,0,0], [0,1,0,0], [0,0,1,0], [0,0,0,1]]);
   t("Piggy Paradise: the buddy moves independently", () => pigIdle(2, true, false).stretch, 1);
+  t("Piggy Paradise: both pigs lift the sprig in front of the chin and below the mouth", () => {
+    for(const buddy of [false,true]){
+      for(let i=0;i<=60;i++){
+        const age=(buddy?5:10)+i/20, time=age+(buddy?2.7:0);
+        const {snack}=pigIdle(age,buddy,false);
+        const breath=Math.sin(time*3.9), wiggle=.55*Math.sin(time*18);
+        const {gripY,gripZ}=pigFrontPaws(snack,breath,wiggle);
+        // At the bite the mouth is 15.4 below the head centre, 37 in front.
+        const mouthY=44+breath+wiggle-15.4;
+        if(gripY+5>mouthY || (gripY>15 && gripZ<=12+37)) return false;
+        if(i===30 && gripY<mouthY-6) return false;
+      }
+    }
+    return true;
+  });
   t("Piggy Paradise: quiet poses with reduced motion", () =>
     [3.5, 7, 11.5, 19.5].every(s => Object.values(pigIdle(s, false, true)).every(v => !v)));
 

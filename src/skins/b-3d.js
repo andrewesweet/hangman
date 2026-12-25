@@ -108,10 +108,22 @@ function pigMeshes(gl){
 }
 
 function pigIdle(seconds,buddy,calm){
-  if(calm) return {sniff:0,stretch:0,groom:0,nap:0};
+  if(calm) return {sniff:0,stretch:0,snack:0,nap:0};
   const cycle=(seconds+(buddy?5:0))%24;
   const pulse=(at,length)=>cycle>at&&cycle<at+length?Math.sin(Math.PI*(cycle-at)/length)**2:0;
-  return {sniff:pulse(2,3),stretch:pulse(6,2),groom:pulse(10,3),nap:seconds>14?pulse(16,7):0};
+  return {sniff:pulse(2,3),stretch:pulse(6,2),snack:pulse(10,3),nap:seconds>14?pulse(16,7):0};
+}
+
+// Reach out under the chin before curling the front paws up. The sprig
+// follows the midpoint between the toes through the same pitch and yaw.
+function pigFrontPaws(snack,breathe,wiggle){
+  const reach=snack*(2-snack);
+  const x=15-4*reach, y=14+snack*snack*(breathe+wiggle), z=26+17*reach;
+  const pitch=-1.87*snack, yaw=.28*snack, length=9+4*snack;
+  const toes=6, forward=toes*Math.cos(pitch)-length*Math.sin(pitch);
+  const gripY=y-length*Math.cos(pitch)-toes*Math.sin(pitch);
+  const gripZ=z+forward*Math.cos(yaw);
+  return {x,y,z,pitch,yaw,length,toes,gripY,gripZ};
 }
 
 function pigCamera(pan){
@@ -154,20 +166,28 @@ function pigDiorama(gl,backdrop){
   function pig(kind,art,buddy,idle,look,calm,side=-1,duck=0){
     const pepper=kind==="pepper", coat=0xfffdf6;
     const joy=art.mood==="joy", worry=art.mood==="worried", gulp=art.mood==="scared";
-    const anxious=gulp||worry, {sniff,stretch,groom,nap}=idle;
+    const anxious=gulp||worry, {sniff,stretch,nap}=idle;
+    const snack=idle.snack*(1-duck);
     const time=t+(buddy?2.7:0), twitch=sin(time*22)*max(0,cos(time*2.3))**14;
     const breathe=calm?0:sin(time*3.9);
     const blink=calm?1:min(1,abs((time+.4)%4.7-4.35)*9);
-    const mouth=joy||groom>.45, asleep=nap>.48;
+    const mouth=joy||snack>.45, asleep=nap>.48;
     const wiggle=calm?0:sin(18*time)*(.55+sniff);
     const feet=art.dangle?2+sin(t*7)*2:0;
+    const paws=pigFrontPaws(snack,breathe,wiggle);
     ball(coat,side*17,33,-18,42,32+breathe,56,0,-side*.69,0,pepper?5:6);
     for(const s of sides){
       ball(0xf7a5ac,s*25+side*14,5-feet,-5,9,5,10);
-      const raise=groom*(19+4*sin(14*time));
-      ball(coat,s*(15-groom*3),14+raise,26+groom*25,9,13,10,s*.18);
-      for(let i=-1;i<=1;i++) ball(0xffb3b8,s*(15-groom*3)+i*3.2,5+raise-feet,32+groom*24,3.4,4,5);
+      group(s*paws.x,paws.y,paws.z,()=>{
+        ball(coat,0,0,0,9,paws.length+4,10-2*snack,s*.18);
+        for(let i=-1;i<=1;i++) ball(0xffb3b8,i*3.2,-paws.length-feet,paws.toes,3.4,4,5);
+      },0,-s*paws.yaw,paws.pitch);
     }
+    if(snack>.25) group(0,paws.gripY+1,paws.gripZ,()=>{
+      ball(leaf,0,2,-1,1.8,6.5,1.8,.14,0,-.8);
+      ball(leaf,8,-1,5,11,1.6,1.6,-.04,-.47);
+      for(const s of sides) ball(0x81c94b,15,s*3.5-2,8,8,3,1.6,s*.56,-.45);
+    },wiggle*.11,0,0,min(1,(snack-.25)*2));
     if(art.harness){
       for(const s of sides){
         ball(pink,25*s,60,-4,2.5,50,3,s*.51);
@@ -177,7 +197,7 @@ function pigDiorama(gl,backdrop){
       heart(0xffd462,0,15,38,7);
     }
     const tilt=calm?0:.05*sin(time*2.1)+.23*stretch+.09*sniff*sin(time*6)+nap*.18;
-    const turn=calm?0:.13*sin(time*1.6)+sniff*.34+look*.33;
+    const turn=calm?0:.13*sin(time*1.6)*(1-snack)+sniff*.34+look*.33;
     group(0,44+breathe-5*duck-6*nap-5*sniff+4*stretch,12+sniff*6,()=>{
       for(const s of sides){
         const ear=pepper?0xffb7c2:s<0?0x56332d:0xad622e;
@@ -194,7 +214,7 @@ function pigDiorama(gl,backdrop){
         ball(0xff9fb0,s*25,-9,26,7,3.8,2.4,s*.12,s*.62);
         for(let i=0;i<2;i++) ball(0xaa7c75,s*30,-14-i*4,25,9,.78,.8,s*(.05-i*.27));
         group(s*17,2,31.4,()=>{
-          if(joy||asleep||groom>.6){
+          if(joy||asleep||snack>.6){
             smile(ink,0,asleep?0:2,2,6,asleep?2.4:-3.5,1.8);
           }else{
             const open=max(.12,blink);
@@ -220,10 +240,6 @@ function pigDiorama(gl,backdrop){
         heart(0xf87995,0,1,5,5.8);
         ball(0xffc6c9,-1.6,2.8,7,1.35,.85,1);
       });
-      if(groom>.1) group(0,-15+wiggle,43,()=>{
-        ball(leaf,11,1,0,13,1.5,1.5,.14);
-        for(const s of sides) ball(0x81c94b,16,s*4,0,8,3,1.6,s*.67);
-      },wiggle*.11,0,0,groom);
       if(art.sweat) ball(0x7ed8fc,36,14+2*sin(t*5),20,3,6,3,-.25);
       if(art.hay) for(let i=-1;i<=1;i++) ball(0xf2b93e,11*i,35,8,1.6,9,1.5,-i*.67-.15);
       if(asleep) for(let i=0;i<3;i++) ball(0xfff8ef,42+i*6,18+i*10+sin(time*4+i)*2,30,2+i);
@@ -240,7 +256,7 @@ function pigDiorama(gl,backdrop){
         }
       },buddy?-.14:.14);
       accessories(art.prop,wiggle,calm?1:min(1,(t-propTime)*2.2));
-    },tilt,turn,-.25+.26*duck+sniff*.37+nap*.43+groom*.25+abs(look)*.24);
+    },tilt,turn,-.25+.26*duck+sniff*.37+nap*.43+snack*.25+abs(look)*.24);
   }
 
   function carrot(){
