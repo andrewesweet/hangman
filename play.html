@@ -2204,9 +2204,16 @@ input[type=range]{accent-color:var(--pink-500);width:130px;height:44px}
 @keyframes drip{0%{transform:translateY(0);opacity:1}80%{transform:translateY(4px);opacity:0}100%{transform:translateY(0);opacity:0}}
 /* The team starts in view and wraps only once the last sparkle is off screen. */
 .flight{transform:translate(105px,79px);animation:fly 18s linear -7s infinite}
-@keyframes fly{from{transform:translate(-160px,87px)}to{transform:translate(448px,71px)}}
+@keyframes fly{from{transform:translate(-160px,87px)}to{transform:translate(460px,71px)}}
 .sleigh{animation:float 2.8s ease-in-out infinite alternate}
 @keyframes float{from{transform:translateY(-5px)}to{transform:translateY(5px)}}
+/* In 1.4s the sleigh flies 48px. Drift back that far to leave each glint in the sky. */
+.sleighTrail use{animation:trail 1.4s linear infinite}
+@keyframes trail{
+  from{transform:translate(0,0) scale(var(--size));opacity:0}
+  15%,35%{opacity:1}
+  to{transform:translate(-48px,var(--drift)) scale(.22);opacity:0}
+}
 .prance{animation:prance 420ms ease-in-out infinite alternate}
 .prance.near{animation-direction:alternate-reverse}
 @keyframes prance{from{transform:scale(.75,1)}to{transform:scale(1.16,.7)}}
@@ -2221,6 +2228,7 @@ input[type=range]{accent-color:var(--pink-500);width:130px;height:44px}
   .iconbtn:hover,.btn:hover{filter:brightness(1.03)}
 }
 @media (prefers-reduced-motion:reduce){
+  .sleighTrail use{display:none;animation:none}
   .blink,.tremble,.drip,.flight,.sleigh,.prance,.flakes,.pig[data-dangle="on"] .feet{animation:none}
   .pig .prop,#hinttext{transform:none}
   .seg .pill,#heroArt .rump{transition:none}
@@ -2325,7 +2333,15 @@ input[type=range]{accent-color:var(--pink-500);width:130px;height:44px}
         <!-- The reins, runners and tiny sleigh pilot travel together behind either set of actors. -->
         <g class="flight">
           <g class="sleigh">
-            <use href="#glint" x="-37" y="3"/><use href="#glint" x="-23" y="-8"/><use href="#glint" x="-13" y="10"/>
+            <g class="sleighTrail" transform="translate(-6 6)">
+              <use href="#glint" style="--drift:-12px;--size:.9"/>
+              <use href="#glint" style="--drift:10px;--size:.55;animation-delay:-.2s"/>
+              <use href="#glint" style="--drift:-3px;--size:.75;animation-delay:-.4s"/>
+              <use href="#glint" style="--drift:16px;--size:.6;animation-delay:-.6s"/>
+              <use href="#glint" style="--drift:-17px;--size:.5;animation-delay:-.8s"/>
+              <use href="#glint" style="--drift:5px;--size:.95;animation-delay:-1s"/>
+              <use href="#glint" style="--drift:-6px;--size:.6;animation-delay:-1.2s"/>
+            </g>
             <path d="M27-3Q55 13 83-7Q104 2 133-15" fill="none" stroke="#ffda5c" stroke-width="1.8"/>
             <use href="#reindeer" x="74" y="-6" color="#482435"/>
             <use href="#reindeer" x="125" y="-14" color="#ff1637"/>
