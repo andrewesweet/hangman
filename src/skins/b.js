@@ -205,7 +205,6 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
 
   /* ============ scene: one continuous world moved with WAAPI, transform and opacity only ============ */
   const HOME={x:168,y:212}, TRAP={x:332,y:188}, ROPE=40, HOIST=12, POP_Y=654;
-  const BUDDY={hide:44,peek:86,out:112}; /* translateX into, at and beyond the log mouth */
   const CAM_DOWN="translateY(-62.857%)", BG_DOWN="translateY(-36.667%)"; /* 440 of 700 world units; the sky follows at 0.35x */
   /* each piece's hidden pose: building animates from here to rest, dismantling animates back */
   const HIDDEN={pDeckBack:"translateY(-28px)",pDeckFront:"translateY(-28px)",pPost:"scaleY(0.2)",pBeam:"translateX(-30px) rotate(-8deg)",
@@ -230,6 +229,7 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
     $("stage").setAttribute("aria-label","Christmas sleigh above "+NAMES[c.hero]+" in the middle, "+NAMES[c.buddy]+" peeking from her log");
   }
 
+  const matrix=element=>new DOMMatrixReadOnly(getComputedStyle(element).transform);
   function freeze(el){
     const list=el.getAnimations(); if(!list.length) return;
     const cs=getComputedStyle(el), t=cs.transform, o=cs.opacity;
@@ -397,7 +397,7 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
   }
   function stopSway(){ SC.sway=null; return anim($("swing"),[{transform:"rotate(0deg)"}],{duration:260,easing:EASE.out}); }
   async function walkHome(){
-    const pos=$("pigPos"), m=new DOMMatrixReadOnly(getComputedStyle(pos).transform);
+    const pos=$("pigPos"), m=matrix(pos);
     let x=m.e, y=m.f;
     if(reduced()){ await fadeSwap(pos,()=>{ pos.style.transform=pt(HOME.x,HOME.y); }); SC.pigHome=true; return; }
     if(x>252){ await done(walk(x,y,252,188,Math.max(200,(x-252)*7))); x=252; y=188; }
@@ -414,7 +414,14 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
     return last;
   }
   /* --- the onlooker: peeks from the log, ducks back now and then, cheers hits and frets at misses --- */
-  const buddyTo=(x,ms,ease)=>anim($("buddy"),[{transform:`translateX(${x}px)`}],{duration:ms,easing:ease||EASE.out});
+  function buddyTo(x,ms,easing=EASE.out){
+    const buddy=$("buddy");
+    // Give the longer 3D path through the opening a gentler acceleration.
+    if(theatre&&(x<=BUDDY.inside || (x===BUDDY.peek&&matrix(buddy).e<BUDDY.worry))){
+      easing="ease-in-out";
+    }
+    return anim(buddy,[{transform:`translateX(${x}px)`}],{duration:ms,easing});
+  }
   function buddyRest(ms){
     clearTimeout(buddyT);
     buddyT=setTimeout(()=>{
@@ -425,7 +432,7 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
   }
   function buddyIdle(){
     if(reduced()) return;
-    buddyT=setTimeout(()=>{ if(game.over||SC.down) return; buddyTo(BUDDY.hide+6,340,EASE.inOut); buddyRest(800+Math.random()*900); },5000+Math.random()*5000);
+    buddyT=setTimeout(()=>{ if(game.over||SC.down) return; buddyTo(BUDDY.inside,340,EASE.inOut); buddyRest(800+Math.random()*900); },5000+Math.random()*5000);
   }
   function buddyCheer(){
     if(SC.down) return;
@@ -435,7 +442,7 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
   function buddyWorry(){
     if(SC.down) return;
     Object.assign($("buddyArt").dataset,{mood:SC.target>=8?"scared":"worried",sweat:"on"});
-    buddyTo(BUDDY.peek-6,260,EASE.out);
+    buddyTo(BUDDY.worry,260,EASE.out);
     anim($("buddySquash"),[{transform:"scale(1,1)"},{transform:"scale(1.06,0.92)",offset:.3},{transform:"scale(1,1)"}],{duration:420,easing:"ease-in-out"});
     buddyRest(1300);
   }
@@ -926,7 +933,6 @@ Hangman.skin("b", {name: "Piggy Paradise", title: "Piggy Paradise Hangman", them
       show(true);
       update();
     }
-    const matrix=element=>new DOMMatrixReadOnly(getComputedStyle(element).transform);
     const poseOf=id=>matrix($(id));
     const alpha=id=>Number(getComputedStyle($(id)).opacity);
     function frame(now){
