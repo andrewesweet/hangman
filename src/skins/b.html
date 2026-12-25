@@ -94,7 +94,15 @@
         <!-- The reins, runners and tiny sleigh pilot travel together behind either set of actors. -->
         <g class="flight">
           <g class="sleigh">
-            <use href="#glint" x="-37" y="3"/><use href="#glint" x="-23" y="-8"/><use href="#glint" x="-13" y="10"/>
+            <g class="sleighTrail" transform="translate(-6 6)">
+              <use href="#glint" style="--drift:-12px;--size:.9"/>
+              <use href="#glint" style="--drift:10px;--size:.55;animation-delay:-.2s"/>
+              <use href="#glint" style="--drift:-3px;--size:.75;animation-delay:-.4s"/>
+              <use href="#glint" style="--drift:16px;--size:.6;animation-delay:-.6s"/>
+              <use href="#glint" style="--drift:-17px;--size:.5;animation-delay:-.8s"/>
+              <use href="#glint" style="--drift:5px;--size:.95;animation-delay:-1s"/>
+              <use href="#glint" style="--drift:-6px;--size:.6;animation-delay:-1.2s"/>
+            </g>
             <path d="M27-3Q55 13 83-7Q104 2 133-15" fill="none" stroke="#ffda5c" stroke-width="1.8"/>
             <use href="#reindeer" x="74" y="-6" color="#482435"/>
             <use href="#reindeer" x="125" y="-14" color="#ff1637"/>
